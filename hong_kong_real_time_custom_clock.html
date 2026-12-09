@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hong Kong Local Time — Custom Clock</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Base full-viewport setup */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Background presets */
+    .bg-preset-harbour {
+      background: radial-gradient(circle at 20% 20%, #1e3a8a 0%, #0f172a 45%, #020617 100%);
+    }
+    .bg-preset-kowloon {
+      background: linear-gradient(135deg, #1a0b2e 0%, #4c1d95 35%, #be185d 75%, #0f172a 100%);
+    }
+    .bg-preset-peak {
+      background: linear-gradient(160deg, #0f172a 0%, #7c2d12 40%, #ea580c 72%, #fbbf24 100%);
+    }
+    .bg-preset-minimal {
+      background: linear-gradient(145deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
+    }
+
+    /* Clock bezel styles */
+    .bezel-classic {
+      border: 8px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 25px 60px -12px rgba(0, 0, 0, 0.65),
+        inset 0 2px 12px rgba(255, 255, 255, 0.25),
+        inset 0 -4px 16px rgba(0, 0, 0, 0.45);
+    }
+    .bezel-glass {
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.35),
+        inset 0 0 24px rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .bezel-minimal {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+    }
+    .bezel-neon {
+      border: 3px solid #38bdf8;
+      box-shadow:
+        0 0 20px rgba(56, 189, 248, 0.65),
+        0 0 50px rgba(236, 72, 153, 0.35),
+        inset 0 0 20px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Custom scrollbar for drawer */
+    .drawer-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .drawer-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full select-none text-white bg-slate-950">
+
+  <!-- Layer 1: Background Image / Preset Layer -->
+  <div
+    id="bg-layer"
+    class="fixed inset-0 z-0 bg-preset-harbour bg-center bg-no-repeat transition-all duration-300"
+    style="background-size: cover; transform: scale(1.03);"
+  ></div>
+
+  <!-- Layer 2: Overlay Tint / Brightness Layer -->
+  <div
+    id="bg-overlay"
+    class="fixed inset-0 z-10 pointer-events-none transition-colors duration-200"
+    style="background-color: rgba(0, 0, 0, 0.2);"
+  ></div>
+
+  <!-- Global Drag-and-Drop Indicator Overlay -->
+  <div
+    id="global-drop-overlay"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-md transition-opacity"
+  >
+    <div class="mx-4 flex flex-col items-center gap-4 rounded-3xl border-2 border-dashed border-sky-400 bg-slate-900/70 px-10 py-12 text-center shadow-2xl">
+      <svg class="h-14 w-14 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+      </svg>
+      <p class="text-xl font-semibold text-white">Drop Image to Set as Background</p>
+      <p class="text-sm text-slate-300">Supports JPG, PNG, WebP, and GIF</p>
+    </div>
+  </div>
+
+  <!-- Floating Top-Right Action Buttons -->
+  <div class="fixed top-4 right-4 z-30 flex items-center gap-2.5 sm:top-6 sm:right-6">
+    <!-- Fullscreen Button -->
+    <button
+      id="btn-fullscreen"
+      type="button"
+      title="Toggle Fullscreen"
+      class="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-slate-900/50 text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900/75 active:scale-95"
+    >
+      <svg id="icon-fs-enter" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+      </svg>
+      <svg id="icon-fs-exit" class="hidden h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+      </svg>
+    </button>
+
+    <!-- Customize Drawer Toggle Button -->
+    <button
+      id="btn-open-drawer"
+      type="button"
+      class="flex h-11 items-center gap-2 rounded-2xl border border-white/20 bg-slate-900/50 px-4 text-sm font-medium text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900/75 active:scale-95"
+    >
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+      </svg>
+      <span class="hidden sm:inline">Customize</span>
+    </button>
+  </div>
+
+  <!-- Layer 3: Main Centered Clock Stage -->
+  <main
+    id="clock-stage"
+    class="relative z-20 flex h-full w-full flex-col items-center justify-center gap-6 px-4 py-8 sm:gap-8"
+  >
+    <!-- Analog Clock Wrapper -->
+    <div id="analog-wrapper" class="relative flex items-center justify-center transition-all duration-300">
+      <div
+        id="clock-dial"
+        class="bezel-classic relative overflow-hidden rounded-full transition-all duration-300"
+        style="width: min(74vw, 52vh, 360px); height: min(74vw, 52vh, 360px); background: radial-gradient(circle at 35% 30%, #1e293b 0%, #0f172a 100%);"
+      >
+        <!-- Custom Skin Image Layer -->
+        <div
+          id="clock-skin-layer"
+          class="pointer-events-none absolute inset-0 bg-center bg-no-repeat transition-opacity duration-200"
+          style="background-size: 100%; opacity: 1;"
+        ></div>
+
+        <!-- SVG Clock Face (Markers, Numerals & Hands) -->
+        <svg id="clock-svg" viewBox="0 0 200 200" class="relative z-10 h-full w-full">
+          <!-- Tick Marks & Numerals Group -->
+          <g id="clock-markers"></g>
+
+          <!-- Clock Hands Group -->
+          <g id="clock-hands">
+            <!-- Hour Hand -->
+            <line
+              id="hand-hour"
+              x1="100" y1="108" x2="100" y2="54"
+              stroke="#ffffff"
+              stroke-width="5.5"
+              stroke-linecap="round"
+            />
+            <!-- Minute Hand -->
+            <line
+              id="hand-minute"
+              x1="100" y1="112" x2="100" y2="32"
+              stroke="#ffffff"
+              stroke-width="3.8"
+              stroke-linecap="round"
+            />
+            <!-- Second Hand -->
+            <g id="hand-second">
+              <line
+                id="hand-second-line"
+                x1="100" y1="118" x2="100" y2="24"
+                stroke="#f43f5e"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+              <circle id="hand-second-dot" cx="100" cy="100" r="4.5" fill="#f43f5e" />
+            </g>
+            <!-- Center Cap -->
+            <circle cx="100" cy="100" r="2.2" fill="#ffffff" />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Digital Readout Card -->
+    <div
+      id="digital-wrapper"
+      class="flex flex-col items-center gap-2 rounded-3xl border border-white/15 bg-slate-950/35 px-7 py-4 text-center shadow-xl backdrop-blur-md transition-all duration-300 sm:px-9 sm:py-5"
+    >
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/15 px-3 py-0.5 text-xs font-semibold tracking-wider text-sky-300">
+          <span class="h-1.5 w-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+          HKT (UTC+8)
+        </span>
+        <span class="text-xs font-medium tracking-wide text-slate-300 uppercase">Hong Kong</span>
+      </div>
+
+      <!-- Digital Time -->
+      <div class="flex items-baseline justify-center gap-1.5 font-mono">
+        <span
+          id="digital-time"
+          class="text-4xl font-semibold tracking-tight text-white drop-shadow sm:text-5xl"
+        >--:--:--</span>
+        <span
+          id="digital-ampm"
+          class="hidden text-lg font-medium text-sky-300 sm:text-xl"
+        >AM</span>
+      </div>
+
+      <!-- Full Date & Day of Week -->
+      <p id="digital-date" class="text-sm font-medium text-slate-200 sm:text-base">
+        Loading Hong Kong time...
+      </p>
+    </div>
+  </main>
+
+  <!-- Layer 4: Collapsible Glassmorphic Customize Drawer -->
+  <aside
+    id="customize-drawer"
+    class="fixed top-0 right-0 z-40 flex h-full w-full max-w-sm translate-x-full flex-col border-l border-white/15 bg-slate-950/80 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ease-out"
+  >
+    <!-- Drawer Header -->
+    <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+      <div>
+        <h2 class="text-base font-semibold tracking-tight text-white">Customize Clock</h2>
+        <p class="text-xs text-slate-400">Hong Kong Local Time Studio</p>
+      </div>
+      <button
+        id="btn-close-drawer"
+        type="button"
+        title="Close Panel"
+        class="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/15 hover:text-white"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Drawer Tabs -->
+    <div class="grid grid-cols-3 gap-1 border-b border-white/10 bg-white/5 p-1.5">
+      <button
+        type="button"
+        data-tab="background"
+        class="tab-btn rounded-xl bg-sky-500/25 py-2 text-xs font-semibold text-sky-300 transition"
+      >
+        Background
+      </button>
+      <button
+        type="button"
+        data-tab="skin"
+        class="tab-btn rounded-xl py-2 text-xs font-medium text-slate-400 transition hover:text-white"
+      >
+        Clock Skin
+      </button>
+      <button
+        type="button"
+        data-tab="display"
+        class="tab-btn rounded-xl py-2 text-xs font-medium text-slate-400 transition hover:text-white"
+      >
+        Display
+      </button>
+    </div>
+
+    <!-- Drawer Scrollable Content -->
+    <div class="drawer-scroll flex-1 overflow-y-auto p-5 space-y-6">
+
+      <!-- ==================== TAB 1: BACKGROUND ==================== -->
+      <section id="panel-background" class="space-y-5">
+        <!-- Upload Dropzone -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Import Background Image
+          </label>
+          <div
+            id="bg-dropzone"
+            class="group relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/20 bg-white/5 px-4 py-6 text-center transition hover:border-sky-400/70 hover:bg-sky-500/10"
+          >
+            <input
+              id="input-bg-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              class="hidden"
+            />
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300 transition group-hover:scale-105">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-white">Click or drag photo here</p>
+            <p id="bg-file-status" class="text-xs text-slate-400">JPG, PNG, WebP, GIF</p>
+          </div>
+        </div>
+
+        <!-- Background Fit Mode -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Background Fit
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-bg-fit="cover" class="bg-fit-btn rounded-xl border border-sky-400/50 bg-sky-500/20 py-2 text-xs font-semibold text-sky-200 transition">Cover</button>
+            <button type="button" data-bg-fit="contain" class="bg-fit-btn rounded-xl border border-white/10 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10">Contain</button>
+            <button type="button" data-bg-fit="100% 100%" class="bg-fit-btn rounded-xl border border-white/10 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10">Stretch</button>
+          </div>
+        </div>
+
+        <!-- Background Blur Slider -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-300">Background Blur</span>
+            <span id="val-bg-blur" class="font-mono text-sky-300">0px</span>
+          </div>
+          <input id="slider-bg-blur" type="range" min="0" max="20" step="1" value="0" class="w-full" />
+        </div>
+
+        <!-- Overlay Tint / Brightness Slider -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-300">Overlay Tint</span>
+            <span id="val-bg-tint" class="font-mono text-sky-300">Dark 20%</span>
+          </div>
+          <input id="slider-bg-tint" type="range" min="-80" max="80" step="5" value="-20" class="w-full" />
+          <div class="mt-1 flex justify-between text-[11px] text-slate-400">
+            <span>Darker</span>
+            <span>Neutral</span>
+            <span>Lighter</span>
+          </div>
+        </div>
+
+        <!-- Built-in Hong Kong Presets -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Hong Kong Presets
+          </label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-bg-preset="harbour" class="bg-preset-btn flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/5 p-2 text-left transition hover:bg-white/10">
+              <span class="h-7 w-7 shrink-0 rounded-lg bg-preset-harbour border border-white/20"></span>
+              <span class="text-xs font-medium text-slate-200">Victoria Harbour</span>
+            </button>
+            <button type="button" data-bg-preset="kowloon" class="bg-preset-btn flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/5 p-2 text-left transition hover:bg-white/10">
+              <span class="h-7 w-7 shrink-0 rounded-lg bg-preset-kowloon border border-white/20"></span>
+              <span class="text-xs font-medium text-slate-200">Kowloon Neon</span>
+            </button>
+            <button type="button" data-bg-preset="peak" class="bg-preset-btn flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/5 p-2 text-left transition hover:bg-white/10">
+              <span class="h-7 w-7 shrink-0 rounded-lg bg-preset-peak border border-white/20"></span>
+              <span class="text-xs font-medium text-slate-200">Sunset Peak</span>
+            </button>
+            <button type="button" data-bg-preset="minimal" class="bg-preset-btn flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/5 p-2 text-left transition hover:bg-white/10">
+              <span class="h-7 w-7 shrink-0 rounded-lg bg-preset-minimal border border-white/20"></span>
+              <span class="text-xs font-medium text-slate-200">Clean Minimal</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Reset Background -->
+        <button
+          id="btn-reset-bg"
+          type="button"
+          class="w-full rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/15"
+        >
+          Reset Background
+        </button>
+      </section>
+
+      <!-- ==================== TAB 2: CLOCK SKIN ==================== -->
+      <section id="panel-skin" class="hidden space-y-5">
+        <!-- Custom Skin Upload -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Upload Custom Clock Face
+          </label>
+          <div
+            id="skin-dropzone"
+            class="group relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/20 bg-white/5 px-4 py-5 text-center transition hover:border-sky-400/70 hover:bg-sky-500/10"
+          >
+            <input
+              id="input-skin-file"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              class="hidden"
+            />
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300 transition group-hover:scale-105">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-white">Choose dial skin image</p>
+            <p id="skin-file-status" class="text-xs text-slate-400">PNG, JPG, WebP, SVG</p>
+          </div>
+        </div>
+
+        <!-- Skin Scale / Zoom -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-300">Skin Scale / Zoom</span>
+            <span id="val-skin-scale" class="font-mono text-sky-300">100%</span>
+          </div>
+          <input id="slider-skin-scale" type="range" min="50" max="200" step="5" value="100" class="w-full" />
+        </div>
+
+        <!-- Skin Opacity -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-300">Skin Opacity</span>
+            <span id="val-skin-opacity" class="font-mono text-sky-300">100%</span>
+          </div>
+          <input id="slider-skin-opacity" type="range" min="0" max="100" step="5" value="100" class="w-full" />
+        </div>
+
+        <!-- Toggle Default Markers & Numerals -->
+        <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3.5 py-3">
+          <div>
+            <p class="text-xs font-semibold text-white">Default Markers &amp; Numerals</p>
+            <p class="text-[11px] text-slate-400">Hide if your custom skin has numbers</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-markers" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-slate-700 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-500 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Hand Colors -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+            <label for="color-hands" class="mb-2 block text-xs font-medium text-slate-300">Hand Color</label>
+            <div class="flex items-center gap-2">
+              <input id="color-hands" type="color" value="#ffffff" class="h-8 w-10 cursor-pointer rounded-lg border-0 bg-transparent" />
+              <span id="hex-hands" class="font-mono text-xs text-slate-300">#ffffff</span>
+            </div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+            <label for="color-second" class="mb-2 block text-xs font-medium text-slate-300">Second Hand</label>
+            <div class="flex items-center gap-2">
+              <input id="color-second" type="color" value="#f43f5e" class="h-8 w-10 cursor-pointer rounded-lg border-0 bg-transparent" />
+              <span id="hex-second" class="font-mono text-xs text-slate-300">#f43f5e</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bezel Style -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Frame / Bezel Style
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-bezel="classic" class="bezel-btn rounded-xl border border-sky-400/50 bg-sky-500/20 py-2 text-xs font-semibold text-sky-200 transition">Classic</button>
+            <button type="button" data-bezel="glass" class="bezel-btn rounded-xl border border-white/10 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10">Glass</button>
+            <button type="button" data-bezel="minimal" class="bezel-btn rounded-xl border border-white/10 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10">Minimal</button>
+            <button type="button" data-bezel="neon" class="bezel-btn rounded-xl border border-white/10 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10">Neon</button>
+          </div>
+        </div>
+
+        <!-- Built-in Skin Presets -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Preset Clock Skins
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-skin-preset="slate" class="skin-preset-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10">Dark Slate</button>
+            <button type="button" data-skin-preset="ivory" class="skin-preset-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10">Ivory Classic</button>
+            <button type="button" data-skin-preset="glass" class="skin-preset-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10">Glassmorphic</button>
+            <button type="button" data-skin-preset="minimal" class="skin-preset-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10">Minimalist</button>
+          </div>
+        </div>
+
+        <!-- Reset Skin -->
+        <button
+          id="btn-reset-skin"
+          type="button"
+          class="w-full rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/15"
+        >
+          Reset Clock Skin
+        </button>
+      </section>
+
+      <!-- ==================== TAB 3: DISPLAY ==================== -->
+      <section id="panel-display" class="hidden space-y-4">
+        <!-- 12h / 24h Format -->
+        <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3.5">
+          <div>
+            <p class="text-sm font-medium text-white">24-Hour Format</p>
+            <p class="text-xs text-slate-400">Switch between 12h AM/PM and 24h</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-24h" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-slate-700 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-500 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Smooth Sweep vs Classic Tick -->
+        <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3.5">
+          <div>
+            <p class="text-sm font-medium text-white">Smooth Sweep Motion</p>
+            <p class="text-xs text-slate-400">Fluid second hand vs. classic tick</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-sweep" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-slate-700 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-500 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Show Analog Clock -->
+        <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3.5">
+          <div>
+            <p class="text-sm font-medium text-white">Show Analog Clock</p>
+            <p class="text-xs text-slate-400">Display the circular analog dial</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-analog" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-slate-700 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-500 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Show Digital Readout -->
+        <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3.5">
+          <div>
+            <p class="text-sm font-medium text-white">Show Digital Readout</p>
+            <p class="text-xs text-slate-400">Display digital time &amp; date card</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-digital" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-slate-700 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-500 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Timezone Info Box -->
+        <div class="rounded-2xl border border-sky-400/20 bg-sky-500/10 p-4 text-xs leading-relaxed text-sky-200">
+          <p class="font-semibold text-sky-300">Accurate Hong Kong Time</p>
+          <p class="mt-1 text-slate-300">
+            Locked to <span class="font-mono text-white">Asia/Hong_Kong</span> (UTC+8) using the browser's Intl API, independent of your device's local timezone.
+          </p>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Toast Notification Container -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-2xl border border-white/15 bg-slate-900/90 px-5 py-2.5 text-sm font-medium text-white opacity-0 shadow-2xl backdrop-blur-md transition-all duration-300"
+  ></div>
+
+  <script>
+    /**
+     * Hong Kong Real-Time Custom Clock Application
+     * Uses Intl.DateTimeFormat with timeZone: 'Asia/Hong_Kong'
+     */
+    (function () {
+      // ==================== STATE ====================
+      const state = {
+        use24Hour: true,
+        smoothSweep: true,
+        showAnalog: true,
+        showDigital: true,
+        showMarkers: true,
+        markerColor: '#e2e8f0',
+        bezel: 'classic',
+      };
+
+      // ==================== DOM ELEMENTS ====================
+      const bgLayer = document.getElementById('bg-layer');
+      const bgOverlay = document.getElementById('bg-overlay');
+      const globalDropOverlay = document.getElementById('global-drop-overlay');
+
+      const analogWrapper = document.getElementById('analog-wrapper');
+      const digitalWrapper = document.getElementById('digital-wrapper');
+      const clockDial = document.getElementById('clock-dial');
+      const clockSkinLayer = document.getElementById('clock-skin-layer');
+      const clockMarkers = document.getElementById('clock-markers');
+
+      const handHour = document.getElementById('hand-hour');
+      const handMinute = document.getElementById('hand-minute');
+      const handSecond = document.getElementById('hand-second');
+      const handSecondLine = document.getElementById('hand-second-line');
+      const handSecondDot = document.getElementById('hand-second-dot');
+
+      const digitalTimeEl = document.getElementById('digital-time');
+      const digitalAmpmEl = document.getElementById('digital-ampm');
+      const digitalDateEl = document.getElementById('digital-date');
+
+      const drawer = document.getElementById('customize-drawer');
+      const btnOpenDrawer = document.getElementById('btn-open-drawer');
+      const btnCloseDrawer = document.getElementById('btn-close-drawer');
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const iconFsEnter = document.getElementById('icon-fs-enter');
+      const iconFsExit = document.getElementById('icon-fs-exit');
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      // ==================== TOAST HELPER ====================
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-4');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-4');
+        }, 2800);
+      }
+
+      // ==================== BUILD SVG CLOCK MARKERS ====================
+      function renderClockMarkers(color = '#e2e8f0') {
+        state.markerColor = color;
+        clockMarkers.innerHTML = '';
+        if (!state.showMarkers) return;
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+
+        // 60 minute/hour tick marks
+        for (let i = 0; i < 60; i++) {
+          const angle = (i * 6) * (Math.PI / 180);
+          const isHour = i % 5 === 0;
+          const rOuter = 92;
+          const rInner = isHour ? 82 : 87;
+
+          const x1 = 100 + rInner * Math.sin(angle);
+          const y1 = 100 - rInner * Math.cos(angle);
+          const x2 = 100 + rOuter * Math.sin(angle);
+          const y2 = 100 - rOuter * Math.cos(angle);
+
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', x1.toFixed(2));
+          line.setAttribute('y1', y1.toFixed(2));
+          line.setAttribute('x2', x2.toFixed(2));
+          line.setAttribute('y2', y2.toFixed(2));
+          line.setAttribute('stroke', color);
+          line.setAttribute('stroke-width', isHour ? '2.4' : '1');
+          line.setAttribute('stroke-opacity', isHour ? '0.9' : '0.45');
+          line.setAttribute('stroke-linecap', 'round');
+          clockMarkers.appendChild(line);
+        }
+
+        // 12 Hour numerals
+        for (let h = 1; h <= 12; h++) {
+          const angle = (h * 30) * (Math.PI / 180);
+          const rText = 69;
+          const x = 100 + rText * Math.sin(angle);
+          const y = 100 - rText * Math.cos(angle);
+
+          const text = document.createElementNS(svgNS, 'text');
+          text.setAttribute('x', x.toFixed(2));
+          text.setAttribute('y', y.toFixed(2));
+          text.setAttribute('fill', color);
+          text.setAttribute('font-size', '12.5');
+          text.setAttribute('font-weight', '600');
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('dominant-baseline', 'central');
+          text.textContent = h.toString();
+          clockMarkers.appendChild(text);
+        }
+      }
+
+      // ==================== HONG KONG TIME ENGINE ====================
+      const hkPartsFormatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Hong_Kong',
+        hour12: false,
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        weekday: 'long',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+
+      function getHongKongTime() {
+        const now = new Date();
+        const parts = hkPartsFormatter.formatToParts(now);
+        const map = {};
+        for (const p of parts) {
+          map[p.type] = p.value;
+        }
+        // Intl may return "24" for midnight in some environments
+        const hour24 = parseInt(map.hour, 10) % 24;
+        const minute = parseInt(map.minute, 10);
+        const second = parseInt(map.second, 10);
+        const ms = now.getMilliseconds();
+
+        return {
+          hour24,
+          minute,
+          second,
+          ms,
+          weekday: map.weekday,
+          month: map.month,
+          day: map.day,
+          year: map.year,
+        };
+      }
+
+      function updateClock() {
+        const t = getHongKongTime();
+
+        // Analog hand angles
+        const secFloat = state.smoothSweep ? t.second + t.ms / 1000 : t.second;
+        const minFloat = t.minute + secFloat / 60;
+        const hourFloat = (t.hour24 % 12) + minFloat / 60;
+
+        const secDeg = secFloat * 6;
+        const minDeg = minFloat * 6;
+        const hourDeg = hourFloat * 30;
+
+        handHour.setAttribute('transform', `rotate(${hourDeg} 100 100)`);
+        handMinute.setAttribute('transform', `rotate(${minDeg} 100 100)`);
+        handSecond.setAttribute('transform', `rotate(${secDeg} 100 100)`);
+
+        // Digital readout
+        const pad = (n) => String(n).padStart(2, '0');
+        if (state.use24Hour) {
+          digitalTimeEl.textContent = `${pad(t.hour24)}:${pad(t.minute)}:${pad(t.second)}`;
+          digitalAmpmEl.classList.add('hidden');
+        } else {
+          const ampm = t.hour24 >= 12 ? 'PM' : 'AM';
+          const hour12 = t.hour24 % 12 || 12;
+          digitalTimeEl.textContent = `${pad(hour12)}:${pad(t.minute)}:${pad(t.second)}`;
+          digitalAmpmEl.textContent = ampm;
+          digitalAmpmEl.classList.remove('hidden');
+        }
+
+        digitalDateEl.textContent = `${t.weekday}, ${t.month} ${t.day}, ${t.year}`;
+
+        requestAnimationFrame(updateClock);
+      }
+
+      // ==================== DRAWER & TABS ====================
+      btnOpenDrawer.addEventListener('click', () => {
+        drawer.classList.remove('translate-x-full');
+      });
+
+      btnCloseDrawer.addEventListener('click', () => {
+        drawer.classList.add('translate-x-full');
+      });
+
+      // Tab switching
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const panels = {
+        background: document.getElementById('panel-background'),
+        skin: document.getElementById('panel-skin'),
+        display: document.getElementById('panel-display'),
+      };
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabBtns.forEach((b) => {
+            b.classList.remove('bg-sky-500/25', 'text-sky-300', 'font-semibold');
+            b.classList.add('text-slate-400', 'font-medium');
+          });
+          btn.classList.add('bg-sky-500/25', 'text-sky-300', 'font-semibold');
+          btn.classList.remove('text-slate-400', 'font-medium');
+
+          Object.keys(panels).forEach((k) => {
+            panels[k].classList.toggle('hidden', k !== target);
+          });
+        });
+      });
+
+      // ==================== FULLSCREEN TOGGLE ====================
+      btnFullscreen.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (err) {
+          showToast('Fullscreen is not supported in this view.');
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        const isFs = Boolean(document.fullscreenElement);
+        iconFsEnter.classList.toggle('hidden', isFs);
+        iconFsExit.classList.toggle('hidden', !isFs);
+      });
+
+      // ==================== BACKGROUND CUSTOMIZATION ====================
+      const bgDropzone = document.getElementById('bg-dropzone');
+      const inputBgFile = document.getElementById('input-bg-file');
+      const bgFileStatus = document.getElementById('bg-file-status');
+      const sliderBgBlur = document.getElementById('slider-bg-blur');
+      const valBgBlur = document.getElementById('val-bg-blur');
+      const sliderBgTint = document.getElementById('slider-bg-tint');
+      const valBgTint = document.getElementById('val-bg-tint');
+      const bgFitBtns = document.querySelectorAll('.bg-fit-btn');
+      const bgPresetBtns = document.querySelectorAll('.bg-preset-btn');
+      const btnResetBg = document.getElementById('btn-reset-bg');
+
+      function loadBackgroundFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file (JPG, PNG, WebP, GIF).');
+          return;
+        }
+        try {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            bgLayer.classList.remove('bg-preset-harbour', 'bg-preset-kowloon', 'bg-preset-peak', 'bg-preset-minimal');
+            bgLayer.style.backgroundImage = `url("${e.target.result}")`;
+            bgFileStatus.textContent = `Loaded: ${file.name}`;
+            showToast('Background image applied!');
+          };
+          reader.onerror = () => {
+            showToast('Failed to read the image file.');
+          };
+          reader.readAsDataURL(file);
+        } catch (err) {
+          showToast('Error loading background image.');
+        }
+      }
+
+      bgDropzone.addEventListener('click', () => inputBgFile.click());
+      inputBgFile.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadBackgroundFile(e.target.files[0]);
+        }
+      });
+
+      // Local dropzone drag events
+      bgDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        bgDropzone.classList.add('border-sky-400', 'bg-sky-500/15');
+      });
+      bgDropzone.addEventListener('dragleave', () => {
+        bgDropzone.classList.remove('border-sky-400', 'bg-sky-500/15');
+      });
+      bgDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        bgDropzone.classList.remove('border-sky-400', 'bg-sky-500/15');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadBackgroundFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Global window drag-and-drop for instant background import
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        globalDropOverlay.classList.remove('hidden');
+        globalDropOverlay.classList.add('flex');
+      });
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          globalDropOverlay.classList.add('hidden');
+          globalDropOverlay.classList.remove('flex');
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        globalDropOverlay.classList.add('hidden');
+        globalDropOverlay.classList.remove('flex');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadBackgroundFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Background Fit
+      bgFitBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const fit = btn.dataset.bgFit;
+          bgLayer.style.backgroundSize = fit;
+          bgFitBtns.forEach((b) => {
+            b.classList.remove('border-sky-400/50', 'bg-sky-500/20', 'text-sky-200', 'font-semibold');
+            b.classList.add('border-white/10', 'bg-white/5', 'text-slate-300', 'font-medium');
+          });
+          btn.classList.add('border-sky-400/50', 'bg-sky-500/20', 'text-sky-200', 'font-semibold');
+          btn.classList.remove('border-white/10', 'bg-white/5', 'text-slate-300', 'font-medium');
+        });
+      });
+
+      // Background Blur
+      sliderBgBlur.addEventListener('input', (e) => {
+        const px = e.target.value;
+        valBgBlur.textContent = `${px}px`;
+        bgLayer.style.filter = px > 0 ? `blur(${px}px)` : 'none';
+      });
+
+      // Background Overlay Tint
+      function updateOverlayTint(val) {
+        const num = parseInt(val, 10);
+        if (num < 0) {
+          const alpha = Math.abs(num) / 100;
+          bgOverlay.style.backgroundColor = `rgba(0, 0, 0, ${alpha})`;
+          valBgTint.textContent = `Dark ${Math.abs(num)}%`;
+        } else if (num > 0) {
+          const alpha = num / 100;
+          bgOverlay.style.backgroundColor = `rgba(255, 255, 255, ${alpha})`;
+          valBgTint.textContent = `Light ${num}%`;
+        } else {
+          bgOverlay.style.backgroundColor = 'transparent';
+          valBgTint.textContent = 'Neutral 0%';
+        }
+      }
+      sliderBgTint.addEventListener('input', (e) => updateOverlayTint(e.target.value));
+
+      // Background Presets
+      bgPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.bgPreset;
+          bgLayer.style.backgroundImage = '';
+          bgLayer.classList.remove('bg-preset-harbour', 'bg-preset-kowloon', 'bg-preset-peak', 'bg-preset-minimal');
+          bgLayer.classList.add(`bg-preset-${preset}`);
+          bgFileStatus.textContent = 'JPG, PNG, WebP, GIF';
+          inputBgFile.value = '';
+          showToast('Background preset applied');
+        });
+      });
+
+      // Reset Background
+      btnResetBg.addEventListener('click', () => {
+        bgLayer.style.backgroundImage = '';
+        bgLayer.style.backgroundSize = 'cover';
+        bgLayer.style.filter = 'none';
+        bgLayer.classList.remove('bg-preset-kowloon', 'bg-preset-peak', 'bg-preset-minimal');
+        bgLayer.classList.add('bg-preset-harbour');
+
+        sliderBgBlur.value = 0;
+        valBgBlur.textContent = '0px';
+        sliderBgTint.value = -20;
+        updateOverlayTint(-20);
+        bgFileStatus.textContent = 'JPG, PNG, WebP, GIF';
+        inputBgFile.value = '';
+        showToast('Background reset to default');
+      });
+
+      // ==================== CLOCK SKIN CUSTOMIZATION ====================
+      const skinDropzone = document.getElementById('skin-dropzone');
+      const inputSkinFile = document.getElementById('input-skin-file');
+      const skinFileStatus = document.getElementById('skin-file-status');
+      const sliderSkinScale = document.getElementById('slider-skin-scale');
+      const valSkinScale = document.getElementById('val-skin-scale');
+      const sliderSkinOpacity = document.getElementById('slider-skin-opacity');
+      const valSkinOpacity = document.getElementById('val-skin-opacity');
+      const toggleMarkers = document.getElementById('toggle-markers');
+      const colorHands = document.getElementById('color-hands');
+      const hexHands = document.getElementById('hex-hands');
+      const colorSecond = document.getElementById('color-second');
+      const hexSecond = document.getElementById('hex-second');
+      const bezelBtns = document.querySelectorAll('.bezel-btn');
+      const skinPresetBtns = document.querySelectorAll('.skin-preset-btn');
+      const btnResetSkin = document.getElementById('btn-reset-skin');
+
+      function loadSkinFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image (PNG, JPG, WebP, SVG).');
+          return;
+        }
+        try {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            clockSkinLayer.style.backgroundImage = `url("${e.target.result}")`;
+            skinFileStatus.textContent = `Loaded: ${file.name}`;
+            showToast('Custom clock skin applied!');
+          };
+          reader.onerror = () => showToast('Failed to read skin image.');
+          reader.readAsDataURL(file);
+        } catch (err) {
+          showToast('Error loading clock skin.');
+        }
+      }
+
+      skinDropzone.addEventListener('click', () => inputSkinFile.click());
+      inputSkinFile.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadSkinFile(e.target.files[0]);
+        }
+      });
+
+      sliderSkinScale.addEventListener('input', (e) => {
+        const pct = e.target.value;
+        valSkinScale.textContent = `${pct}%`;
+        clockSkinLayer.style.backgroundSize = `${pct}%`;
+      });
+
+      sliderSkinOpacity.addEventListener('input', (e) => {
+        const pct = e.target.value;
+        valSkinOpacity.textContent = `${pct}%`;
+        clockSkinLayer.style.opacity = pct / 100;
+      });
+
+      toggleMarkers.addEventListener('change', (e) => {
+        state.showMarkers = e.target.checked;
+        renderClockMarkers(state.markerColor);
+      });
+
+      colorHands.addEventListener('input', (e) => {
+        const c = e.target.value;
+        hexHands.textContent = c;
+        handHour.setAttribute('stroke', c);
+        handMinute.setAttribute('stroke', c);
+      });
+
+      colorSecond.addEventListener('input', (e) => {
+        const c = e.target.value;
+        hexSecond.textContent = c;
+        handSecondLine.setAttribute('stroke', c);
+        handSecondDot.setAttribute('fill', c);
+      });
+
+      function setBezel(styleName) {
+        state.bezel = styleName;
+        clockDial.classList.remove('bezel-classic', 'bezel-glass', 'bezel-minimal', 'bezel-neon');
+        clockDial.classList.add(`bezel-${styleName}`);
+
+        bezelBtns.forEach((b) => {
+          const active = b.dataset.bezel === styleName;
+          b.classList.toggle('border-sky-400/50', active);
+          b.classList.toggle('bg-sky-500/20', active);
+          b.classList.toggle('text-sky-200', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('border-white/10', !active);
+          b.classList.toggle('bg-white/5', !active);
+          b.classList.toggle('text-slate-300', !active);
+          b.classList.toggle('font-medium', !active);
+        });
+      }
+
+      bezelBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setBezel(btn.dataset.bezel));
+      });
+
+      // Built-in Skin Presets
+      const skinPresets = {
+        slate: {
+          bg: 'radial-gradient(circle at 35% 30%, #1e293b 0%, #0f172a 100%)',
+          hands: '#ffffff',
+          second: '#f43f5e',
+          markers: '#e2e8f0',
+          bezel: 'classic',
+        },
+        ivory: {
+          bg: 'radial-gradient(circle at 35% 30%, #fffbeb 0%, #f5f5f4 100%)',
+          hands: '#1e293b',
+          second: '#dc2626',
+          markers: '#334155',
+          bezel: 'classic',
+        },
+        glass: {
+          bg: 'rgba(15, 23, 42, 0.28)',
+          hands: '#ffffff',
+          second: '#38bdf8',
+          markers: '#f8fafc',
+          bezel: 'glass',
+        },
+        minimal: {
+          bg: 'rgba(0, 0, 0, 0.15)',
+          hands: '#ffffff',
+          second: '#fbbf24',
+          markers: '#cbd5e1',
+          bezel: 'minimal',
+        },
+      };
+
+      function applySkinPreset(name) {
+        const p = skinPresets[name];
+        if (!p) return;
+        clockSkinLayer.style.backgroundImage = '';
+        skinFileStatus.textContent = 'PNG, JPG, WebP, SVG';
+        inputSkinFile.value = '';
+
+        clockDial.style.background = p.bg;
+        colorHands.value = p.hands;
+        hexHands.textContent = p.hands;
+        handHour.setAttribute('stroke', p.hands);
+        handMinute.setAttribute('stroke', p.hands);
+
+        colorSecond.value = p.second;
+        hexSecond.textContent = p.second;
+        handSecondLine.setAttribute('stroke', p.second);
+        handSecondDot.setAttribute('fill', p.second);
+
+        renderClockMarkers(p.markers);
+        setBezel(p.bezel);
+      }
+
+      skinPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applySkinPreset(btn.dataset.skinPreset);
+          showToast('Clock skin preset applied');
+        });
+      });
+
+      btnResetSkin.addEventListener('click', () => {
+        sliderSkinScale.value = 100;
+        valSkinScale.textContent = '100%';
+        clockSkinLayer.style.backgroundSize = '100%';
+
+        sliderSkinOpacity.value = 100;
+        valSkinOpacity.textContent = '100%';
+        clockSkinLayer.style.opacity = 1;
+
+        state.showMarkers = true;
+        toggleMarkers.checked = true;
+        applySkinPreset('slate');
+        showToast('Clock skin reset to default');
+      });
+
+      // ==================== DISPLAY OPTIONS ====================
+      const toggle24h = document.getElementById('toggle-24h');
+      const toggleSweep = document.getElementById('toggle-sweep');
+      const toggleAnalog = document.getElementById('toggle-analog');
+      const toggleDigital = document.getElementById('toggle-digital');
+
+      toggle24h.addEventListener('change', (e) => {
+        state.use24Hour = e.target.checked;
+      });
+
+      toggleSweep.addEventListener('change', (e) => {
+        state.smoothSweep = e.target.checked;
+      });
+
+      toggleAnalog.addEventListener('change', (e) => {
+        if (!e.target.checked && !state.showDigital) {
+          e.target.checked = true;
+          showToast('At least one clock display must remain visible.');
+          return;
+        }
+        state.showAnalog = e.target.checked;
+        analogWrapper.classList.toggle('hidden', !state.showAnalog);
+      });
+
+      toggleDigital.addEventListener('change', (e) => {
+        if (!e.target.checked && !state.showAnalog) {
+          e.target.checked = true;
+          showToast('At least one clock display must remain visible.');
+          return;
+        }
+        state.showDigital = e.target.checked;
+        digitalWrapper.classList.toggle('hidden', !state.showDigital);
+      });
+
+      // ==================== INITIALIZE ====================
+      renderClockMarkers('#e2e8f0');
+      updateClock();
+    })();
+  </script>
+</body>
+</html>
