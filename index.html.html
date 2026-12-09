@@ -1,0 +1,3289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hong Kong Local Time — Custom Clock</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* CSS Variables for Cohesive Multi-Layered Frosted Glassmorphism (Liquid Glass) */
+    :root {
+      --glass-blur: 22px;
+      --glass-sat: 165%;
+      --glass-bg: rgba(255, 255, 255, 0.11);
+      --glass-bg-elevated: rgba(20, 28, 48, 0.42);
+      --glass-bg-card: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.24);
+      --glass-border-highlight: rgba(255, 255, 255, 0.48);
+      --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.12) 100%);
+      --glass-shadow: 0 20px 50px -12px rgba(2, 6, 23, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      --dial-glass-bg: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 55%, rgba(15, 23, 42, 0.28) 100%);
+    }
+
+    /* Glass Theme Variants */
+    body.glass-theme-crystal {
+      --glass-bg: rgba(255, 255, 255, 0.11);
+      --glass-bg-elevated: rgba(15, 23, 42, 0.38);
+      --glass-bg-card: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.26);
+      --glass-border-highlight: rgba(255, 255, 255, 0.52);
+      --dial-glass-bg: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.07) 55%, rgba(15, 23, 42, 0.25) 100%);
+    }
+    body.glass-theme-ice {
+      --glass-bg: rgba(224, 242, 254, 0.18);
+      --glass-bg-elevated: rgba(14, 42, 71, 0.45);
+      --glass-bg-card: rgba(224, 242, 254, 0.11);
+      --glass-border: rgba(186, 230, 253, 0.34);
+      --glass-border-highlight: rgba(240, 249, 255, 0.62);
+      --dial-glass-bg: radial-gradient(circle at 30% 25%, rgba(240, 249, 255, 0.34) 0%, rgba(186, 230, 253, 0.12) 55%, rgba(12, 74, 110, 0.28) 100%);
+    }
+    body.glass-theme-obsidian {
+      --glass-bg: rgba(9, 13, 24, 0.42);
+      --glass-bg-elevated: rgba(6, 10, 20, 0.64);
+      --glass-bg-card: rgba(15, 23, 42, 0.36);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-border-highlight: rgba(255, 255, 255, 0.32);
+      --dial-glass-bg: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.42) 60%, rgba(2, 6, 23, 0.65) 100%);
+    }
+    body.glass-theme-aurora {
+      --glass-bg: rgba(139, 92, 246, 0.14);
+      --glass-bg-elevated: rgba(24, 16, 48, 0.48);
+      --glass-bg-card: rgba(167, 139, 250, 0.1);
+      --glass-border: rgba(216, 180, 254, 0.3);
+      --glass-border-highlight: rgba(245, 208, 254, 0.56);
+      --dial-glass-bg: radial-gradient(circle at 30% 25%, rgba(232, 121, 249, 0.24) 0%, rgba(56, 189, 248, 0.1) 55%, rgba(15, 23, 42, 0.35) 100%);
+    }
+
+    /* Base full-viewport setup */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Multi-layered Liquid Glass utility classes */
+    .glass-pill {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      border: 1px solid var(--glass-border);
+      border-top-color: var(--glass-border-highlight);
+      border-left-color: var(--glass-border-highlight);
+      box-shadow: var(--glass-shadow);
+    }
+    .glass-pill::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--glass-sheen);
+      pointer-events: none;
+      opacity: 0.65;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(var(--glass-sat));
+      border: 1px solid var(--glass-border);
+      border-top-color: var(--glass-border-highlight);
+      border-left-color: var(--glass-border-highlight);
+      box-shadow: 0 28px 70px -15px rgba(2, 6, 23, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+    }
+
+    .glass-card {
+      background: var(--glass-bg-card);
+      backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(var(--glass-sat));
+      border: 1px solid var(--glass-border);
+      border-top-color: var(--glass-border-highlight);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px -8px rgba(2, 6, 23, 0.35);
+    }
+
+    .glass-input {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-top-color: rgba(255, 255, 255, 0.38);
+      box-shadow: inset 0 2px 6px rgba(2, 6, 23, 0.25);
+    }
+
+    /* Ambient floating refraction orbs for rich glass color depth */
+    @keyframes orb-float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(24px, -18px) scale(1.06); }
+    }
+    .ambient-orb {
+      animation: orb-float 16s ease-in-out infinite;
+    }
+
+    /* Background presets */
+    .bg-preset-harbour {
+      background: radial-gradient(circle at 18% 22%, #1d4ed8 0%, #312e81 32%, #0f172a 68%, #020617 100%);
+    }
+    .bg-preset-kowloon {
+      background: linear-gradient(135deg, #1e1b4b 0%, #581c87 35%, #be185d 72%, #0f172a 100%);
+    }
+    .bg-preset-peak {
+      background: linear-gradient(155deg, #0f172a 0%, #7c2d12 38%, #ea580c 72%, #fbbf24 100%);
+    }
+    .bg-preset-minimal {
+      background: linear-gradient(145deg, #cbd5e1 0%, #94a3b8 48%, #475569 100%);
+    }
+
+    /* Sapphire / Frosted Crystal Glass Clock Bezel Styles */
+    .bezel-classic {
+      border: 6px solid rgba(255, 255, 255, 0.32);
+      border-top-color: rgba(255, 255, 255, 0.65);
+      border-left-color: rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 28px 65px -12px rgba(2, 6, 23, 0.65),
+        inset 0 2px 16px rgba(255, 255, 255, 0.45),
+        inset 0 -6px 20px rgba(2, 6, 23, 0.38);
+    }
+    .bezel-glass {
+      border: 2px solid rgba(255, 255, 255, 0.42);
+      border-top-color: rgba(255, 255, 255, 0.78);
+      border-left-color: rgba(255, 255, 255, 0.65);
+      box-shadow:
+        0 24px 55px rgba(2, 6, 23, 0.45),
+        inset 0 0 28px rgba(255, 255, 255, 0.28);
+    }
+    .bezel-minimal {
+      border: 1.5px solid rgba(255, 255, 255, 0.26);
+      border-top-color: rgba(255, 255, 255, 0.52);
+      box-shadow:
+        0 18px 42px rgba(2, 6, 23, 0.35),
+        inset 0 1px 10px rgba(255, 255, 255, 0.22);
+    }
+    .bezel-neon {
+      border: 3px solid rgba(125, 211, 252, 0.85);
+      box-shadow:
+        0 0 24px rgba(56, 189, 248, 0.6),
+        0 0 56px rgba(232, 121, 249, 0.35),
+        inset 0 0 24px rgba(56, 189, 248, 0.35);
+    }
+
+    /* True-color guarantee for user-uploaded clock face images */
+    .clock-skin-truecolor {
+      mix-blend-mode: normal !important;
+      filter: none !important;
+      image-rendering: auto;
+    }
+
+    /* Custom frosted glass range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #7dd3fc 70%, #0284c7 100%);
+      cursor: pointer;
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 2px 8px rgba(2, 6, 23, 0.45), 0 0 10px rgba(56, 189, 248, 0.45);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Custom scrollbar for glass drawers */
+    .drawer-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .drawer-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.24);
+      border-radius: 9999px;
+    }
+
+    /* Clean HUD visibility transitions when any window is open */
+    .hud-cluster {
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease;
+    }
+    body.panel-open .hud-cluster {
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    /* Unified floating glass side-drawer slot (shared by Shop, Study Timer & Customize) */
+    .unified-drawer {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      bottom: 20px;
+      width: min(370px, calc(100vw - 32px));
+      border-radius: 24px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transform: translateX(calc(100% + 36px));
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0.24s ease;
+    }
+    .unified-drawer.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    /* Clock Clicker tactile spring pulse & glass particle animations */
+    @keyframes clock-spring-pulse {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.95); }
+      75% { transform: scale(1.022); }
+      100% { transform: scale(1); }
+    }
+    .animate-clock-pulse {
+      animation: clock-spring-pulse 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes float-shard {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.85);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -90%) scale(1.1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--drift-x, 0px)), -185%) scale(0.95);
+      }
+    }
+    .floating-shard {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      text-shadow: 0 2px 12px rgba(2, 6, 23, 0.75);
+      animation: float-shard 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes click-ripple {
+      0% {
+        opacity: 0.85;
+        transform: translate(-50%, -50%) scale(0.25);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(2.5);
+      }
+    }
+    .click-ripple-ring {
+      position: fixed;
+      width: 66px;
+      height: 66px;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 55;
+      animation: click-ripple 0.62s ease-out forwards;
+    }
+
+    @keyframes firework-spark {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2);
+      }
+    }
+    .firework-particle {
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 58;
+      animation: firework-spark 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Relic visual enhancements (preserve inner custom clock skin visibility) */
+    .relic-gold-aura {
+      filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.95));
+    }
+    .relic-cyber-bezel {
+      border: 3px solid rgba(34, 211, 238, 0.9) !important;
+      box-shadow:
+        0 0 26px rgba(34, 211, 238, 0.7),
+        0 0 58px rgba(232, 121, 249, 0.42),
+        inset 0 0 20px rgba(34, 211, 238, 0.35) !important;
+    }
+  </style>
+</head>
+<body class="glass-theme-crystal relative w-full h-full select-none text-white bg-slate-950">
+
+  <!-- Layer 1: Background Image / Preset Layer -->
+  <div
+    id="bg-layer"
+    class="fixed inset-0 z-0 bg-preset-harbour bg-center bg-no-repeat transition-all duration-300"
+    style="background-size: cover; transform: scale(1.03);"
+  ></div>
+
+  <!-- Layer 1b: Subtle Ambient Light Orbs for Liquid Glass Refraction -->
+  <div id="ambient-orbs" class="fixed inset-0 z-[5] pointer-events-none overflow-hidden">
+    <div class="ambient-orb absolute -top-24 -left-20 h-96 w-96 rounded-full bg-sky-400/20 blur-3xl"></div>
+    <div class="ambient-orb absolute top-1/3 -right-24 h-[28rem] w-[28rem] rounded-full bg-indigo-500/20 blur-3xl" style="animation-delay: -5s;"></div>
+    <div class="ambient-orb absolute -bottom-28 left-1/3 h-96 w-96 rounded-full bg-cyan-300/15 blur-3xl" style="animation-delay: -10s;"></div>
+  </div>
+
+  <!-- Layer 2: Overlay Tint / Brightness Layer -->
+  <div
+    id="bg-overlay"
+    class="fixed inset-0 z-10 pointer-events-none transition-colors duration-200"
+    style="background-color: rgba(0, 0, 0, 0.16);"
+  ></div>
+
+  <!-- Global Drag-and-Drop Indicator Overlay -->
+  <div
+    id="global-drop-overlay"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xl transition-opacity"
+  >
+    <div class="glass-panel mx-4 flex flex-col items-center gap-4 rounded-3xl border-2 border-dashed border-sky-300/80 px-10 py-12 text-center">
+      <svg class="h-14 w-14 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+      </svg>
+      <p class="text-xl font-semibold text-white">Drop Image to Set as Background</p>
+      <p class="text-sm text-slate-200/80">Supports JPG, PNG, WebP, and GIF</p>
+    </div>
+  </div>
+
+  <!-- Minimalist Top-Left HUD Cluster (Shop & Study Timer Pills) -->
+  <div id="top-left-hud" class="hud-cluster fixed top-4 left-4 z-30 flex items-center gap-2 sm:top-5 sm:left-5">
+    <!-- Compact Chrono Shop Pill -->
+    <button
+      id="btn-open-shop"
+      type="button"
+      title="Open Chrono Shop"
+      class="glass-pill group flex h-[38px] items-center gap-2 rounded-full px-3 text-xs font-semibold text-white transition hover:brightness-110 active:scale-95"
+    >
+      <span class="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-amber-300/20 text-amber-200 ring-1 ring-amber-200/35 transition-transform duration-300 group-hover:rotate-12">
+        <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3h10.5M6.75 21h10.5M8.25 3v3.75a3.75 3.75 0 001.098 2.652L12 12l2.652-2.598A3.75 3.75 0 0015.75 6.75V3M8.25 21v-3.75a3.75 3.75 0 011.098-2.652L12 12l2.652 2.598a3.75 3.75 0 011.098 2.652V21" />
+        </svg>
+      </span>
+      <span id="hud-shards-count" class="relative z-10 font-mono text-xs font-bold text-amber-200">0</span>
+      <span class="relative z-10 hidden text-[11px] font-medium text-slate-100/90 sm:inline">Shop</span>
+    </button>
+
+    <!-- Compact Study Timer Pill -->
+    <button
+      id="btn-toggle-timer-panel"
+      type="button"
+      title="Open Study Time Logger"
+      class="glass-pill group flex h-[38px] items-center gap-2 rounded-full px-3 text-xs font-semibold text-white transition hover:brightness-110 active:scale-95"
+    >
+      <span id="timer-pill-dot" class="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-sky-300/20 text-sky-200 ring-1 ring-sky-200/35">
+        <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+        </svg>
+      </span>
+      <span id="timer-pill-subject" class="relative z-10 hidden max-w-[78px] truncate text-[11px] font-medium text-sky-200"></span>
+      <span id="timer-pill-countdown" class="relative z-10 font-mono text-xs font-semibold text-white">Study Log</span>
+      <span id="timer-pill-active-dot" class="relative z-10 hidden h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+    </button>
+  </div>
+
+  <!-- Minimalist Top-Right HUD Cluster (Customize, Sound, Fullscreen) -->
+  <div id="top-right-hud" class="hud-cluster fixed top-4 right-4 z-30 flex items-center gap-2 sm:top-5 sm:right-5">
+    <!-- Customize Pill -->
+    <button
+      id="btn-open-drawer"
+      type="button"
+      title="Customize Clock & Background"
+      class="glass-pill flex h-[38px] items-center gap-2 rounded-full px-3.5 text-xs font-semibold text-white transition hover:brightness-110 active:scale-95"
+    >
+      <svg class="relative z-10 h-4 w-4 text-sky-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+      </svg>
+      <span class="relative z-10 hidden sm:inline">Customize</span>
+    </button>
+
+    <!-- Icon-Only Sound Toggle -->
+    <button
+      id="btn-toggle-sound"
+      type="button"
+      title="Toggle Sound Effects"
+      class="glass-pill flex h-[38px] w-[38px] items-center justify-center rounded-full text-white transition hover:brightness-110 active:scale-95"
+    >
+      <svg id="icon-sound-on" class="relative z-10 h-4 w-4 text-sky-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+      </svg>
+      <svg id="icon-sound-off" class="relative z-10 hidden h-4 w-4 text-slate-300/70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+      </svg>
+    </button>
+
+    <!-- Icon-Only Fullscreen / Focus Mode Button -->
+    <button
+      id="btn-fullscreen"
+      type="button"
+      title="Toggle Fullscreen / Focus Mode"
+      class="glass-pill flex h-[38px] w-[38px] items-center justify-center rounded-full text-white transition hover:brightness-110 active:scale-95"
+    >
+      <svg id="icon-fs-enter" class="relative z-10 h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+      </svg>
+      <svg id="icon-fs-exit" class="relative z-10 hidden h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Focus Mode Exit Pill (shown when embedded in Google Sites & Focus Mode is active) -->
+  <button
+    id="btn-exit-focus"
+    type="button"
+    class="glass-pill fixed top-4 right-4 z-40 hidden items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
+  >
+    <span class="relative z-10">Exit Focus Mode</span>
+  </button>
+
+  <!-- Layer 3: Main Centered Liquid Glass Clock Stage -->
+  <main
+    id="clock-stage"
+    class="relative z-20 flex h-full w-full flex-col items-center justify-center gap-6 px-4 py-8 sm:gap-8"
+  >
+    <!-- Analog Sapphire / Frosted Crystal Clock Wrapper (Clickable) -->
+    <div id="analog-wrapper" class="relative flex flex-col items-center justify-center transition-all duration-300">
+      <div
+        id="clock-dial"
+        role="button"
+        tabindex="0"
+        title="Click the clock to harvest Time Shards!"
+        class="bezel-classic relative cursor-pointer overflow-hidden rounded-full transition-shadow duration-300 focus:outline-none focus:ring-2 focus:ring-sky-300/70"
+        style="width: min(74vw, 52vh, 360px); height: min(74vw, 52vh, 360px); background: transparent;"
+      >
+        <!-- Layer A: Default Glass Dial Base (Automatically hidden when user custom clock face image is active) -->
+        <div
+          id="dial-glass-base"
+          class="pointer-events-none absolute inset-0 z-[1] rounded-full transition-opacity duration-200"
+          style="background: var(--dial-glass-bg); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); opacity: 1;"
+        ></div>
+
+        <!-- Layer B: Dedicated Custom Clock Face <img> Layer (100% True Original Colors, Priority Over Glass) -->
+        <img
+          id="clock-skin-img"
+          alt="Custom Clock Face"
+          class="clock-skin-layer clock-skin-truecolor pointer-events-none absolute inset-0 z-[2] hidden h-full w-full select-none object-cover transition-opacity duration-150"
+          style="opacity: 1; transform: scale(1) rotate(0deg);"
+        />
+
+        <!-- Layer C: Subtle Glass Specular Sheen & Inner Refraction Ring (Hidden when custom clock face image is active) -->
+        <div
+          id="dial-specular"
+          class="pointer-events-none absolute inset-0 z-[5] rounded-full transition-opacity duration-200"
+          style="background: linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.03) 45%, rgba(255,255,255,0.12) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.24); opacity: 1;"
+        ></div>
+
+        <!-- SVG Clock Face (Markers, Numerals & Hands) -->
+        <svg id="clock-svg" viewBox="0 0 200 200" class="pointer-events-none relative z-10 h-full w-full">
+          <!-- Tick Marks & Numerals Group -->
+          <g id="clock-markers"></g>
+
+          <!-- Clock Hands Group -->
+          <g id="clock-hands">
+            <!-- Hour Hand -->
+            <line
+              id="hand-hour"
+              x1="100" y1="108" x2="100" y2="54"
+              stroke="#ffffff"
+              stroke-width="5.5"
+              stroke-linecap="round"
+            />
+            <!-- Minute Hand -->
+            <line
+              id="hand-minute"
+              x1="100" y1="110" x2="100" y2="34"
+              stroke="#ffffff"
+              stroke-width="3.8"
+              stroke-linecap="round"
+            />
+            <!-- Second Hand -->
+            <g id="hand-second">
+              <line
+                id="hand-second-line"
+                x1="100" y1="118" x2="100" y2="24"
+                stroke="#f43f5e"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+              <circle id="hand-second-dot" cx="100" cy="100" r="4.5" fill="#f43f5e" />
+            </g>
+            <!-- Center Cap -->
+            <circle cx="100" cy="100" r="2.2" fill="#ffffff" />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Frosted Liquid Glass Digital Time & Date Readout (Clickable) -->
+    <div
+      id="digital-wrapper"
+      role="button"
+      tabindex="0"
+      title="Click the clock to harvest Time Shards!"
+      class="glass-pill flex cursor-pointer flex-col items-center rounded-3xl px-7 py-4 text-center transition-all duration-300 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-sky-300/70 sm:px-9 sm:py-5"
+    >
+      <div class="relative z-10 flex items-baseline gap-2">
+        <span
+          id="digital-time"
+          class="font-mono text-4xl font-semibold tracking-tight text-white drop-shadow sm:text-5xl md:text-6xl"
+        >
+          00:00:00
+        </span>
+        <span
+          id="digital-ampm"
+          class="hidden font-mono text-lg font-medium text-sky-200 sm:text-xl"
+        >
+          AM
+        </span>
+      </div>
+      <div class="relative z-10 mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-slate-100/90 sm:text-sm">
+        <span id="digital-date">Loading Hong Kong date...</span>
+        <span class="hidden text-white/40 sm:inline">•</span>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-sky-100">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+          HKT (UTC+8)
+        </span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Unified Floating Glass Window 1: Study Timer & Subject Time Logger -->
+  <aside
+    id="study-timer-panel"
+    aria-label="Study Time Logger"
+    class="glass-panel unified-drawer overflow-hidden text-white"
+  >
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-white/15 px-5 py-4">
+      <div class="flex items-center gap-2.5">
+        <div class="glass-card flex h-9 w-9 items-center justify-center rounded-2xl text-sky-200">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-base font-semibold tracking-tight text-white">Study Time Logger</h2>
+          <p id="timer-panel-subtitle" class="text-xs text-sky-200/80">Label subjects &amp; track study time</p>
+        </div>
+      </div>
+      <button
+        id="btn-close-timer-panel"
+        type="button"
+        title="Close Study Logger (Esc)"
+        class="glass-card flex h-9 w-9 items-center justify-center rounded-xl text-slate-200 transition hover:bg-white/20 hover:text-white"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Scrollable Study Logger Body -->
+    <div class="drawer-scroll flex-1 overflow-y-auto p-5 space-y-4">
+      <!-- Timer Style Switch: Stopwatch (Count Up) vs Countdown (Pomodoro) -->
+      <div class="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/15 bg-white/5 p-1">
+        <button type="button" data-timer-style="stopwatch" class="timer-style-btn rounded-xl bg-white/20 py-1.5 text-xs font-semibold text-white shadow-sm transition">
+          Stopwatch Log
+        </button>
+        <button type="button" data-timer-style="countdown" class="timer-style-btn rounded-xl py-1.5 text-xs font-medium text-slate-300 transition hover:text-white">
+          Countdown
+        </button>
+      </div>
+
+      <!-- Subject Label Input + Quick Subject Chips -->
+      <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label for="input-study-subject" class="text-[11px] font-semibold uppercase tracking-wider text-slate-200">
+            Subject Label
+          </label>
+          <span class="text-[10px] text-slate-300/75">Active session tag</span>
+        </div>
+        <input
+          id="input-study-subject"
+          type="text"
+          maxlength="36"
+          value="Physics"
+          placeholder="e.g. Physics, Math, History..."
+          class="glass-input w-full rounded-xl px-3 py-2 text-sm font-medium text-white placeholder-slate-300/55 focus:border-sky-300 focus:outline-none"
+        />
+        <div id="subject-chips-container" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Countdown Preset Mode Pills (visible in Countdown mode) -->
+      <div id="countdown-presets-wrap" class="hidden space-y-2.5">
+        <div class="grid grid-cols-4 gap-1.5 rounded-2xl border border-white/15 bg-white/5 p-1">
+          <button type="button" data-timer-mode="pomodoro" class="timer-mode-btn rounded-xl bg-white/20 py-1.5 text-[11px] font-semibold text-white shadow-sm transition">
+            25m
+          </button>
+          <button type="button" data-timer-mode="short" class="timer-mode-btn rounded-xl py-1.5 text-[11px] font-medium text-slate-300 transition hover:text-white">
+            5m Break
+          </button>
+          <button type="button" data-timer-mode="long" class="timer-mode-btn rounded-xl py-1.5 text-[11px] font-medium text-slate-300 transition hover:text-white">
+            15m Long
+          </button>
+          <button type="button" data-timer-mode="deep" class="timer-mode-btn rounded-xl py-1.5 text-[11px] font-medium text-slate-300 transition hover:text-white">
+            50m Deep
+          </button>
+        </div>
+
+        <!-- Custom Minutes + Auto-Continue Row -->
+        <div class="glass-card flex items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5">
+          <div class="flex items-center gap-1.5">
+            <input
+              id="input-custom-minutes"
+              type="number"
+              min="1"
+              max="180"
+              placeholder="Min"
+              class="glass-input w-16 rounded-xl px-2.5 py-1 text-center font-mono text-xs text-white placeholder-slate-300/60 focus:border-sky-300 focus:outline-none"
+            />
+            <button
+              id="btn-set-custom-minutes"
+              type="button"
+              class="glass-card rounded-xl px-3 py-1 text-xs font-semibold text-sky-100 transition hover:bg-white/20"
+            >
+              Set
+            </button>
+          </div>
+
+          <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-200">
+            <span>Auto-Next</span>
+            <input id="toggle-timer-auto" type="checkbox" class="peer sr-only" />
+            <div class="relative h-5 w-9 rounded-full bg-white/15 after:absolute after:top-0.5 after:left-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-400/70 peer-checked:after:translate-x-4"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Main Frosted Timer Display -->
+      <div class="glass-card relative overflow-hidden rounded-2xl px-5 py-5 text-center">
+        <div class="flex items-center justify-center gap-2">
+          <span id="timer-phase-badge" class="inline-flex items-center gap-1.5 rounded-full border border-sky-200/30 bg-sky-400/20 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-100">
+            Studying: Physics
+          </span>
+        </div>
+        <div id="timer-display-main" class="mt-2.5 font-mono text-5xl font-bold tracking-tight text-white drop-shadow">
+          00:00
+        </div>
+        <div id="timer-progress-track" class="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/10 p-0.5">
+          <div
+            id="timer-progress-bar"
+            class="h-full rounded-full bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300 transition-all duration-300"
+            style="width: 0%;"
+          ></div>
+        </div>
+      </div>
+
+      <!-- Primary Controls: Start/Pause, Log Session, Reset -->
+      <div class="grid grid-cols-4 gap-2">
+        <button
+          id="btn-timer-start"
+          type="button"
+          class="col-span-2 flex items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/20 py-2.5 text-xs font-semibold text-white shadow-lg transition hover:bg-white/30 active:scale-95"
+        >
+          <svg id="icon-timer-play" class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <svg id="icon-timer-pause" class="hidden h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+          </svg>
+          <span id="label-timer-start">Start</span>
+        </button>
+        <button
+          id="btn-timer-log"
+          type="button"
+          title="Save current study time to log"
+          class="rounded-2xl border border-emerald-300/40 bg-emerald-400/20 py-2.5 text-xs font-semibold text-emerald-100 shadow-sm transition hover:bg-emerald-400/30 active:scale-95"
+        >
+          Log
+        </button>
+        <button
+          id="btn-timer-reset"
+          type="button"
+          class="glass-card rounded-2xl py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/15 hover:text-white active:scale-95"
+        >
+          Reset
+        </button>
+      </div>
+
+      <!-- Overall Study Totals -->
+      <div class="grid grid-cols-2 gap-2.5 text-center">
+        <div class="glass-card rounded-2xl px-3 py-2.5">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-300/80">Total Studied</p>
+          <p id="timer-stat-minutes" class="mt-0.5 font-mono text-base font-bold text-sky-200">0m</p>
+        </div>
+        <div class="glass-card rounded-2xl px-3 py-2.5">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-300/80">Sessions Logged</p>
+          <p id="timer-stat-sessions" class="mt-0.5 font-mono text-base font-bold text-white">0</p>
+        </div>
+      </div>
+
+      <!-- Subject Time Breakdown -->
+      <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-200">Time by Subject</h3>
+          <span id="subject-count-badge" class="font-mono text-[10px] text-sky-200/80">0 subjects</span>
+        </div>
+        <div id="study-subject-breakdown" class="space-y-2 text-xs">
+          <p class="text-center text-[11px] text-slate-300/70 py-2">Start studying and click Log to track subjects.</p>
+        </div>
+      </div>
+
+      <!-- Recent Study Session History -->
+      <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-200">Study Log History</h3>
+          <button
+            id="btn-clear-study-log"
+            type="button"
+            class="hidden rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300 transition hover:border-rose-300/45 hover:bg-rose-500/20 hover:text-rose-100"
+          >
+            Clear Log
+          </button>
+        </div>
+        <div id="study-log-list" class="max-h-48 space-y-1.5 overflow-y-auto pr-0.5 drawer-scroll">
+          <p class="text-center text-[11px] text-slate-300/70 py-2">No study sessions logged yet.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Unified Floating Glass Window 2: Chrono Shop -->
+  <aside
+    id="shop-drawer"
+    aria-label="Chrono Shop"
+    class="glass-panel unified-drawer overflow-hidden text-white"
+  >
+    <!-- Shop Drawer Header -->
+    <div class="flex items-center justify-between border-b border-white/15 px-5 py-4">
+      <div class="flex items-center gap-2.5">
+        <div class="glass-card flex h-9 w-9 items-center justify-center rounded-2xl text-amber-200">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3h10.5M6.75 21h10.5M8.25 3v3.75a3.75 3.75 0 001.098 2.652L12 12l2.652-2.598A3.75 3.75 0 0015.75 6.75V3M8.25 21v-3.75a3.75 3.75 0 011.098-2.652L12 12l2.652 2.598a3.75 3.75 0 011.098 2.652V21" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-base font-semibold tracking-tight text-white">Chrono Shop</h2>
+          <p class="text-xs text-amber-200/85">Click the clock to harvest shards</p>
+        </div>
+      </div>
+      <button
+        id="btn-close-shop"
+        type="button"
+        title="Collapse Shop"
+        class="glass-card flex h-9 w-9 items-center justify-center rounded-xl text-slate-200 transition hover:bg-white/20 hover:text-white"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Live Clicker Stats Banner -->
+    <div class="grid grid-cols-3 gap-2 border-b border-white/15 bg-white/5 px-4 py-3 text-center">
+      <div class="glass-card rounded-xl px-2 py-2">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-300/80">Shards</p>
+        <p id="shop-stat-shards" class="mt-0.5 font-mono text-sm font-bold text-amber-200">0</p>
+      </div>
+      <div class="glass-card rounded-xl px-2 py-2">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-300/80">Per Click</p>
+        <p id="shop-stat-spc" class="mt-0.5 font-mono text-sm font-bold text-sky-200">+1</p>
+      </div>
+      <div class="glass-card rounded-xl px-2 py-2">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-300/80">Per Sec</p>
+        <p id="shop-stat-sps" class="mt-0.5 font-mono text-sm font-bold text-emerald-200">+0/s</p>
+      </div>
+    </div>
+
+    <!-- Shop Category Tabs -->
+    <div class="grid grid-cols-3 gap-1 border-b border-white/15 bg-white/5 p-1.5">
+      <button
+        type="button"
+        data-shop-tab="click"
+        class="shop-tab-btn rounded-xl bg-white/20 py-2 text-xs font-semibold text-amber-200 shadow-sm transition"
+      >
+        Click Power
+      </button>
+      <button
+        type="button"
+        data-shop-tab="auto"
+        class="shop-tab-btn rounded-xl py-2 text-xs font-medium text-slate-300 transition hover:text-white"
+      >
+        Auto-Tickers
+      </button>
+      <button
+        type="button"
+        data-shop-tab="relics"
+        class="shop-tab-btn rounded-xl py-2 text-xs font-medium text-slate-300 transition hover:text-white"
+      >
+        Relics
+      </button>
+    </div>
+
+    <!-- Shop Scrollable Items Container -->
+    <div class="drawer-scroll flex-1 overflow-y-auto p-4 space-y-3">
+      <div id="shop-panel-click" class="space-y-2.5"></div>
+      <div id="shop-panel-auto" class="hidden space-y-2.5"></div>
+      <div id="shop-panel-relics" class="hidden space-y-2.5"></div>
+
+      <!-- Subtle Reset Progress Footer -->
+      <div class="pt-4">
+        <button
+          id="btn-reset-clicker"
+          type="button"
+          class="glass-card w-full rounded-xl py-2 text-[11px] font-medium text-slate-300 transition hover:border-rose-300/50 hover:bg-rose-500/20 hover:text-rose-100"
+        >
+          Reset Clicker Progress
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Unified Floating Glass Window 3: Customize Studio -->
+  <aside
+    id="customize-drawer"
+    aria-label="Customize Studio"
+    class="glass-panel unified-drawer overflow-hidden text-white"
+  >
+    <!-- Drawer Header -->
+    <div class="flex items-center justify-between border-b border-white/15 px-5 py-4">
+      <div>
+        <h2 class="text-base font-semibold tracking-tight text-white">Customize Glass Studio</h2>
+        <p class="text-xs text-slate-300/80">Hong Kong Local Time · UTC+8</p>
+      </div>
+      <button
+        id="btn-close-drawer"
+        type="button"
+        title="Close Panel"
+        class="glass-card flex h-9 w-9 items-center justify-center rounded-xl text-slate-200 transition hover:bg-white/20 hover:text-white"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Drawer Tabs -->
+    <div class="grid grid-cols-3 gap-1 border-b border-white/15 bg-white/5 p-1.5">
+      <button
+        type="button"
+        data-tab="skin"
+        class="tab-btn rounded-xl bg-white/20 py-2 text-xs font-semibold text-white shadow-sm transition"
+      >
+        Clock Skin
+      </button>
+      <button
+        type="button"
+        data-tab="background"
+        class="tab-btn rounded-xl py-2 text-xs font-medium text-slate-300 transition hover:text-white"
+      >
+        Background
+      </button>
+      <button
+        type="button"
+        data-tab="display"
+        class="tab-btn rounded-xl py-2 text-xs font-medium text-slate-300 transition hover:text-white"
+      >
+        Glass &amp; Display
+      </button>
+    </div>
+
+    <!-- Drawer Scrollable Content -->
+    <div class="drawer-scroll flex-1 overflow-y-auto p-5 space-y-6">
+
+      <!-- ==================== TAB 1: CLOCK SKIN (Default Active for Easy Access) ==================== -->
+      <section id="panel-skin" class="space-y-5">
+        <!-- Custom Skin Upload + Live Thumbnail Preview -->
+        <div>
+          <div class="mb-2 flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-200">
+              Custom Clock Face / Skin
+            </label>
+            <button
+              id="btn-remove-skin"
+              type="button"
+              class="hidden rounded-lg border border-rose-300/35 bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-rose-100 transition hover:bg-rose-500/35"
+            >
+              Remove Skin
+            </button>
+          </div>
+
+          <div
+            id="skin-dropzone"
+            class="glass-card group relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/25 px-4 py-5 text-center transition hover:border-sky-300/80 hover:bg-white/15"
+          >
+            <input
+              id="input-skin-file"
+              type="file"
+              accept="image/*"
+              class="hidden"
+            />
+            <!-- Live Thumbnail Preview (visible once uploaded) -->
+            <img
+              id="skin-preview-thumb"
+              alt="Clock Face Preview"
+              class="hidden h-16 w-16 rounded-full border-2 border-white/50 object-cover shadow-lg"
+            />
+            <div id="skin-upload-icon" class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-sky-200 transition group-hover:scale-105">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-white">Upload or drop clock face</p>
+            <p id="skin-file-status" class="max-w-full truncate text-xs text-slate-300/80">PNG, JPG, WebP, SVG, GIF</p>
+            <span
+              id="badge-skin-truecolor"
+              class="hidden items-center gap-1.5 rounded-full border border-emerald-300/40 bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-100"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
+              True-Color Image Priority
+            </span>
+          </div>
+        </div>
+
+        <!-- Clock Face Transparency Control (0% Solid / True-Color to 100% Transparent) -->
+        <div class="glass-card rounded-2xl p-3.5">
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-200">Clock Face Transparency</span>
+            <span id="val-face-transparency" class="font-mono font-semibold text-sky-200">0%</span>
+          </div>
+          <input id="slider-face-transparency" type="range" min="0" max="100" step="1" value="0" class="w-full" />
+          <div class="mt-1 flex justify-between text-[10px] text-slate-300/75">
+            <span>0% Solid (True Color)</span>
+            <span>50% Semi</span>
+            <span>100% Clear</span>
+          </div>
+        </div>
+
+        <!-- Skin Scale / Zoom -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-200">Skin Scale / Zoom</span>
+            <span id="val-skin-scale" class="font-mono text-sky-200">100%</span>
+          </div>
+          <input id="slider-skin-scale" type="range" min="50" max="200" step="5" value="100" class="w-full" />
+        </div>
+
+        <!-- Skin Rotation -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-200">Skin Rotation</span>
+            <span id="val-skin-rotate" class="font-mono text-sky-200">0°</span>
+          </div>
+          <input id="slider-skin-rotate" type="range" min="-180" max="180" step="5" value="0" class="w-full" />
+        </div>
+
+        <!-- Toggle Default Markers & Numerals -->
+        <div class="glass-card flex items-center justify-between rounded-2xl px-3.5 py-3">
+          <div>
+            <p class="text-xs font-semibold text-white">Dial Markers &amp; Numerals</p>
+            <p class="text-[11px] text-slate-300/80">Hide if your custom face has numbers</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-markers" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-white/15 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-400/80 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Hand Colors -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="glass-card rounded-2xl p-3">
+            <label for="color-hands" class="mb-2 block text-xs font-medium text-slate-200">Hand Color</label>
+            <div class="flex items-center gap-2">
+              <input id="color-hands" type="color" value="#ffffff" class="h-8 w-10 cursor-pointer rounded-lg border-0 bg-transparent" />
+              <span id="hex-hands" class="font-mono text-xs text-slate-200">#ffffff</span>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-3">
+            <label for="color-second" class="mb-2 block text-xs font-medium text-slate-200">Second Hand</label>
+            <div class="flex items-center gap-2">
+              <input id="color-second" type="color" value="#f43f5e" class="h-8 w-10 cursor-pointer rounded-lg border-0 bg-transparent" />
+              <span id="hex-second" class="font-mono text-xs text-slate-200">#f43f5e</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bezel Style -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-200">
+            Glass Frame / Bezel
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-bezel="classic" class="bezel-btn rounded-xl border border-white/45 bg-white/20 py-2 text-xs font-semibold text-white transition">Crystal Rim</button>
+            <button type="button" data-bezel="glass" class="bezel-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/15">Liquid Glass</button>
+            <button type="button" data-bezel="minimal" class="bezel-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/15">Edge Minimal</button>
+            <button type="button" data-bezel="neon" class="bezel-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/15">Cyber Neon</button>
+          </div>
+        </div>
+
+        <!-- Built-in Skin Presets -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-200">
+            Glass Dial Presets
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-skin-preset="slate" class="skin-preset-btn glass-card rounded-xl py-2 text-xs font-medium text-slate-100 transition hover:bg-white/20">Sapphire Frost</button>
+            <button type="button" data-skin-preset="ivory" class="skin-preset-btn glass-card rounded-xl py-2 text-xs font-medium text-slate-100 transition hover:bg-white/20">Milk Glass</button>
+            <button type="button" data-skin-preset="glass" class="skin-preset-btn glass-card rounded-xl py-2 text-xs font-medium text-slate-100 transition hover:bg-white/20">Clear Crystal</button>
+            <button type="button" data-skin-preset="minimal" class="skin-preset-btn glass-card rounded-xl py-2 text-xs font-medium text-slate-100 transition hover:bg-white/20">Smoked Tint</button>
+          </div>
+        </div>
+
+        <!-- Reset Skin -->
+        <button
+          id="btn-reset-skin"
+          type="button"
+          class="glass-card w-full rounded-xl py-2.5 text-xs font-semibold text-slate-100 transition hover:bg-white/20"
+        >
+          Reset Clock Skin
+        </button>
+      </section>
+
+      <!-- ==================== TAB 2: BACKGROUND ==================== -->
+      <section id="panel-background" class="hidden space-y-5">
+        <!-- Upload Dropzone -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-200">
+            Import Background Image
+          </label>
+          <div
+            id="bg-dropzone"
+            class="glass-card group relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/25 px-4 py-6 text-center transition hover:border-sky-300/80 hover:bg-white/15"
+          >
+            <input
+              id="input-bg-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              class="hidden"
+            />
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-sky-200 transition group-hover:scale-105">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-white">Click or drag photo anywhere</p>
+            <p id="bg-file-status" class="max-w-full truncate text-xs text-slate-300/80">JPG, PNG, WebP, GIF</p>
+          </div>
+        </div>
+
+        <!-- Background Fit Mode -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-200">
+            Background Fit
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-bg-fit="cover" class="bg-fit-btn rounded-xl border border-white/45 bg-white/20 py-2 text-xs font-semibold text-white transition">Cover</button>
+            <button type="button" data-bg-fit="contain" class="bg-fit-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/15">Contain</button>
+            <button type="button" data-bg-fit="100% 100%" class="bg-fit-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/15">Stretch</button>
+          </div>
+        </div>
+
+        <!-- Background Blur Slider -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-200">Background Blur</span>
+            <span id="val-bg-blur" class="font-mono text-sky-200">0px</span>
+          </div>
+          <input id="slider-bg-blur" type="range" min="0" max="20" step="1" value="0" class="w-full" />
+        </div>
+
+        <!-- Overlay Tint / Brightness Slider -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-200">Overlay Tint</span>
+            <span id="val-bg-tint" class="font-mono text-sky-200">Dark 16%</span>
+          </div>
+          <input id="slider-bg-tint" type="range" min="-80" max="80" step="4" value="-16" class="w-full" />
+          <div class="mt-1 flex justify-between text-[11px] text-slate-300/75">
+            <span>Darker</span>
+            <span>Neutral</span>
+            <span>Lighter</span>
+          </div>
+        </div>
+
+        <!-- Built-in Hong Kong Presets -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-200">
+            Hong Kong Atmospheric Presets
+          </label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-bg-preset="harbour" class="bg-preset-btn glass-card flex items-center gap-2.5 rounded-xl p-2 text-left transition hover:bg-white/20">
+              <span class="h-7 w-7 shrink-0 rounded-lg bg-preset-harbour border border-white/30"></span>
+              <span class="text-xs font-medium text-slate-100">Victoria Harbour</span>
+            </button>
+            <button type="button" data-bg-preset="kowloon" class="bg-preset-btn glass-card flex items-center gap-2.5 rounded-xl p-2 text-left transition hover:bg-white/20">
+              <span class="h-7 w-7 shrink-0 rounded-lg bg-preset-kowloon border border-white/30"></span>
+              <span class="text-xs font-medium text-slate-100">Kowloon Neon</span>
+            </button>
+            <button type="button" data-bg-preset="peak" class="bg-preset-btn glass-card flex items-center gap-2.5 rounded-xl p-2 text-left transition hover:bg-white/20">
+              <span class="h-7 w-7 shrink-0 rounded-lg bg-preset-peak border border-white/30"></span>
+              <span class="text-xs font-medium text-slate-100">Sunset Peak</span>
+            </button>
+            <button type="button" data-bg-preset="minimal" class="bg-preset-btn glass-card flex items-center gap-2.5 rounded-xl p-2 text-left transition hover:bg-white/20">
+              <span class="h-7 w-7 shrink-0 rounded-lg bg-preset-minimal border border-white/30"></span>
+              <span class="text-xs font-medium text-slate-100">Silver Mist</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Reset Background -->
+        <button
+          id="btn-reset-bg"
+          type="button"
+          class="glass-card w-full rounded-xl py-2.5 text-xs font-semibold text-slate-100 transition hover:bg-white/20"
+        >
+          Reset Background
+        </button>
+      </section>
+
+      <!-- ==================== TAB 3: GLASS & DISPLAY ==================== -->
+      <section id="panel-display" class="hidden space-y-4">
+        <!-- Liquid Glass Theme Selector -->
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-200">
+            Glass Material Theme
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-glass-theme="crystal" class="glass-theme-btn rounded-xl border border-white/45 bg-white/20 py-2 text-xs font-semibold text-white transition">Crystal Clear</button>
+            <button type="button" data-glass-theme="ice" class="glass-theme-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/15">Frosted Ice</button>
+            <button type="button" data-glass-theme="obsidian" class="glass-theme-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/15">Smoked Obsidian</button>
+            <button type="button" data-glass-theme="aurora" class="glass-theme-btn rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/15">Aurora Glass</button>
+          </div>
+        </div>
+
+        <!-- Glass Frost Blur Intensity -->
+        <div class="glass-card rounded-2xl p-3.5">
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-slate-200">Glass Frost Blur</span>
+            <span id="val-glass-blur" class="font-mono text-sky-200">22px</span>
+          </div>
+          <input id="slider-glass-blur" type="range" min="4" max="36" step="2" value="22" class="w-full" />
+        </div>
+
+        <!-- 12h / 24h Format -->
+        <div class="glass-card flex items-center justify-between rounded-2xl px-4 py-3.5">
+          <div>
+            <p class="text-sm font-medium text-white">24-Hour Format</p>
+            <p class="text-xs text-slate-300/80">Switch between 12h AM/PM and 24h</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-24h" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-white/15 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-400/80 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Smooth Sweep vs Classic Tick -->
+        <div class="glass-card flex items-center justify-between rounded-2xl px-4 py-3.5">
+          <div>
+            <p class="text-sm font-medium text-white">Smooth Sweep Motion</p>
+            <p class="text-xs text-slate-300/80">Fluid second hand vs. classic tick</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-sweep" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-white/15 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-400/80 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Show Analog Clock -->
+        <div class="glass-card flex items-center justify-between rounded-2xl px-4 py-3.5">
+          <div>
+            <p class="text-sm font-medium text-white">Show Analog Clock</p>
+            <p class="text-xs text-slate-300/80">Display the circular glass dial</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-analog" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-white/15 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-400/80 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Show Digital Readout -->
+        <div class="glass-card flex items-center justify-between rounded-2xl px-4 py-3.5">
+          <div>
+            <p class="text-sm font-medium text-white">Show Digital Readout</p>
+            <p class="text-xs text-slate-300/80">Display digital time &amp; date card</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="toggle-digital" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-white/15 after:absolute after:top-0.5 after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-400/80 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <!-- Timezone Info Box -->
+        <div class="glass-card rounded-2xl p-4 text-xs leading-relaxed text-sky-100">
+          <p class="font-semibold text-white">Accurate Hong Kong Time</p>
+          <p class="mt-1 text-slate-200/85">
+            Locked to <span class="font-mono text-white">Asia/Hong_Kong</span> (UTC+8) using the browser's Intl API, independent of your device's local timezone.
+          </p>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Toast Notification Container -->
+  <div
+    id="toast"
+    class="glass-pill pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-2xl px-5 py-2.5 text-sm font-medium text-white opacity-0 transition-all duration-300"
+  ></div>
+
+  <script>
+    /**
+     * Hong Kong Real-Time Liquid Glass Clock, Study Timer & Chrono Clicker
+     * Uses Intl.DateTimeFormat with timeZone: 'Asia/Hong_Kong'
+     */
+    (function () {
+      const STORAGE_KEY = 'hk_clock_liquid_glass_save_v2';
+
+      // ==================== SHOP CATALOG DEFINITIONS ====================
+      const CLICK_UPGRADES = [
+        { id: 'quartz', name: 'Quartz Capacitor', desc: '+1 Shard per click', baseCost: 15, power: 1, icon: '⚡' },
+        { id: 'tourbillon', name: 'Tourbillon Gear', desc: '+5 Shards per click', baseCost: 100, power: 5, icon: '⚙️' },
+        { id: 'atomic', name: 'Atomic Resonator', desc: '+25 Shards per click', baseCost: 650, power: 25, icon: '⚛️' },
+        { id: 'quantum', name: 'Quantum Chronometer', desc: '+100 Shards per click', baseCost: 3500, power: 100, icon: '🌌' },
+      ];
+
+      const AUTO_TICKERS = [
+        { id: 'pendulum', name: 'Pocket Pendulum', desc: '+1 Shard / sec', baseCost: 25, sps: 1, icon: '🕰️' },
+        { id: 'starferry', name: 'Star Ferry Bell', desc: '+5 Shards / sec', baseCost: 160, sps: 5, icon: '⛴️' },
+        { id: 'tsingma', name: 'Tsing Ma Beacon', desc: '+20 Shards / sec', baseCost: 900, sps: 20, icon: '🌉' },
+        { id: 'harbourlaser', name: 'Victoria Harbour Laser', desc: '+85 Shards / sec', baseCost: 4500, sps: 85, icon: '🎇' },
+        { id: 'hkobservatory', name: 'HK Observatory Atomic Clock', desc: '+350 Shards / sec', baseCost: 22000, sps: 350, icon: '🏛️' },
+      ];
+
+      const CHRONO_RELICS = [
+        {
+          id: 'gold_hand',
+          name: 'Golden Second Hand',
+          desc: '2x Global Multiplier + Glowing Gold Second Hand',
+          cost: 500,
+          mult: 2,
+          icon: '✨',
+        },
+        {
+          id: 'cyber_bezel',
+          name: 'Neon Cyberpunk Bezel',
+          desc: '2x Global Multiplier + Cyan/Magenta Neon Bezel',
+          cost: 2500,
+          mult: 2,
+          icon: '💠',
+        },
+        {
+          id: 'hk_fireworks',
+          name: 'HK Midnight Fireworks',
+          desc: '3x Global Multiplier + Celebratory Click Sparks',
+          cost: 12000,
+          mult: 3,
+          icon: '🎆',
+        },
+      ];
+
+      // ==================== STUDY TIMER PRESETS ====================
+      const TIMER_MODES = {
+        pomodoro: { label: 'Focus', badge: 'Focus Session', minutes: 25, isFocus: true },
+        short: { label: 'Short Break', badge: 'Short Break', minutes: 5, isFocus: false },
+        long: { label: 'Long Break', badge: 'Long Break', minutes: 15, isFocus: false },
+        deep: { label: 'Deep Focus', badge: 'Deep Focus (50m)', minutes: 50, isFocus: true },
+        custom: { label: 'Custom', badge: 'Custom Timer', minutes: 30, isFocus: true },
+      };
+
+      // ==================== STATE ====================
+      const state = {
+        activePanel: null, // null | 'shop' | 'timer' | 'customize'
+        use24Hour: true,
+        smoothSweep: true,
+        showAnalog: true,
+        showDigital: true,
+        showMarkers: true,
+        markerColor: '#f1f5f9',
+        bezel: 'classic',
+        soundEnabled: true,
+        focusMode: false,
+
+        // Glass theme & blur
+        glassTheme: 'crystal',
+        glassBlur: 22,
+        // Custom clock skin & face transparency state
+        customSkinDataUrl: '',
+        hasCustomBg: false,
+        skinScale: 100,
+        skinRotate: 0,
+        faceTransparency: 0, // 0% = 100% solid/opaque true-color, 100% = completely see-through
+        dialGlassBg: 'var(--dial-glass-bg)',
+
+        // Study Timer & Subject Logger state
+        timerStyle: 'stopwatch', // 'stopwatch' | 'countdown'
+        timerMode: 'pomodoro',
+        timerTotalSeconds: 25 * 60,
+        timerRemainingSeconds: 25 * 60,
+        timerElapsedSeconds: 0,
+        timerRunning: false,
+        timerAutoNext: false,
+        studySubject: 'Physics',
+        studyLogs: [], // [{ id, subject, durationSec, timestampHKT }]
+        clearLogConfirmPending: false,
+
+        // Clicker state
+        shards: 0,
+        clickLevels: { quartz: 0, tourbillon: 0, atomic: 0, quantum: 0 },
+        autoLevels: { pendulum: 0, starferry: 0, tsingma: 0, harbourlaser: 0, hkobservatory: 0 },
+        relicsOwned: { gold_hand: false, cyber_bezel: false, hk_fireworks: false },
+        resetConfirmPending: false,
+      };
+
+      // ==================== DOM ELEMENTS ====================
+      const bgLayer = document.getElementById('bg-layer');
+      const ambientOrbs = document.getElementById('ambient-orbs');
+      const bgOverlay = document.getElementById('bg-overlay');
+      const globalDropOverlay = document.getElementById('global-drop-overlay');
+
+      const topLeftHud = document.getElementById('top-left-hud');
+      const topRightHud = document.getElementById('top-right-hud');
+      const btnExitFocus = document.getElementById('btn-exit-focus');
+
+      const analogWrapper = document.getElementById('analog-wrapper');
+      const digitalWrapper = document.getElementById('digital-wrapper');
+      const clockDial = document.getElementById('clock-dial');
+      const dialGlassBase = document.getElementById('dial-glass-base');
+      const dialSpecular = document.getElementById('dial-specular');
+      const clockSkinImg = document.getElementById('clock-skin-img');
+      const clockMarkers = document.getElementById('clock-markers');
+
+      const handHour = document.getElementById('hand-hour');
+      const handMinute = document.getElementById('hand-minute');
+      const handSecond = document.getElementById('hand-second');
+      const handSecondLine = document.getElementById('hand-second-line');
+      const handSecondDot = document.getElementById('hand-second-dot');
+
+      const digitalTimeEl = document.getElementById('digital-time');
+      const digitalAmpmEl = document.getElementById('digital-ampm');
+      const digitalDateEl = document.getElementById('digital-date');
+
+      const drawer = document.getElementById('customize-drawer');
+      const btnOpenDrawer = document.getElementById('btn-open-drawer');
+      const btnCloseDrawer = document.getElementById('btn-close-drawer');
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const iconFsEnter = document.getElementById('icon-fs-enter');
+      const iconFsExit = document.getElementById('icon-fs-exit');
+
+      // Study Timer & Logger DOM
+      const btnToggleTimerPanel = document.getElementById('btn-toggle-timer-panel');
+      const studyTimerPanel = document.getElementById('study-timer-panel');
+      const btnCloseTimerPanel = document.getElementById('btn-close-timer-panel');
+      const timerPillSubject = document.getElementById('timer-pill-subject');
+      const timerPillCountdown = document.getElementById('timer-pill-countdown');
+      const timerPillActiveDot = document.getElementById('timer-pill-active-dot');
+      const inputStudySubject = document.getElementById('input-study-subject');
+      const subjectChipsContainer = document.getElementById('subject-chips-container');
+      const countdownPresetsWrap = document.getElementById('countdown-presets-wrap');
+      const timerDisplayMain = document.getElementById('timer-display-main');
+      const timerPhaseBadge = document.getElementById('timer-phase-badge');
+      const timerProgressBar = document.getElementById('timer-progress-bar');
+      const btnTimerStart = document.getElementById('btn-timer-start');
+      const iconTimerPlay = document.getElementById('icon-timer-play');
+      const iconTimerPause = document.getElementById('icon-timer-pause');
+      const labelTimerStart = document.getElementById('label-timer-start');
+      const btnTimerLog = document.getElementById('btn-timer-log');
+      const btnTimerReset = document.getElementById('btn-timer-reset');
+      const inputCustomMinutes = document.getElementById('input-custom-minutes');
+      const btnSetCustomMinutes = document.getElementById('btn-set-custom-minutes');
+      const toggleTimerAuto = document.getElementById('toggle-timer-auto');
+      const timerStatSessions = document.getElementById('timer-stat-sessions');
+      const timerStatMinutes = document.getElementById('timer-stat-minutes');
+      const subjectCountBadge = document.getElementById('subject-count-badge');
+      const studySubjectBreakdown = document.getElementById('study-subject-breakdown');
+      const studyLogList = document.getElementById('study-log-list');
+      const btnClearStudyLog = document.getElementById('btn-clear-study-log');
+
+      // Shop & Clicker DOM
+      const shopDrawer = document.getElementById('shop-drawer');
+      const btnOpenShop = document.getElementById('btn-open-shop');
+      const btnCloseShop = document.getElementById('btn-close-shop');
+      const hudShardsCount = document.getElementById('hud-shards-count');
+      const shopStatShards = document.getElementById('shop-stat-shards');
+      const shopStatSpc = document.getElementById('shop-stat-spc');
+      const shopStatSps = document.getElementById('shop-stat-sps');
+      const shopPanelClick = document.getElementById('shop-panel-click');
+      const shopPanelAuto = document.getElementById('shop-panel-auto');
+      const shopPanelRelics = document.getElementById('shop-panel-relics');
+      const btnResetClicker = document.getElementById('btn-reset-clicker');
+
+      const btnToggleSound = document.getElementById('btn-toggle-sound');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      // ==================== WEB AUDIO SYNTHESIZER ====================
+      let audioCtx = null;
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playClickSound() {
+        if (!state.soundEnabled) return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(920, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.055);
+
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        } catch (e) {}
+      }
+
+      function playPurchaseSound() {
+        if (!state.soundEnabled) return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const freqs = [523.25, 659.25, 783.99];
+          freqs.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.045);
+            gain.gain.setValueAtTime(0.11, now + idx * 0.045);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.045);
+            osc.stop(now + idx * 0.045 + 0.19);
+          });
+        } catch (e) {}
+      }
+
+      function playTimerChime() {
+        if (!state.soundEnabled) return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = [587.33, 739.99, 880, 1174.66]; // D5 - F#5 - A5 - D6 crystal chime
+          notes.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.12);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.12);
+            osc.stop(now + idx * 0.12 + 0.58);
+          });
+        } catch (e) {}
+      }
+
+      // ==================== CLICKER MATH & FORMATTING ====================
+      function formatNumber(num) {
+        const n = Math.floor(num);
+        if (n < 1000) return n.toLocaleString();
+        if (n < 1e6) return (n / 1e3).toFixed(2).replace(/\.00$/, '') + 'K';
+        if (n < 1e9) return (n / 1e6).toFixed(2).replace(/\.00$/, '') + 'M';
+        if (n < 1e12) return (n / 1e9).toFixed(2).replace(/\.00$/, '') + 'B';
+        return (n / 1e12).toFixed(2).replace(/\.00$/, '') + 'T';
+      }
+
+      function getGlobalMultiplier() {
+        let mult = 1;
+        CHRONO_RELICS.forEach((r) => {
+          if (state.relicsOwned[r.id]) mult *= r.mult;
+        });
+        return mult;
+      }
+
+      function getShardsPerClick() {
+        let base = 1;
+        CLICK_UPGRADES.forEach((u) => {
+          base += (state.clickLevels[u.id] || 0) * u.power;
+        });
+        return base * getGlobalMultiplier();
+      }
+
+      function getShardsPerSecond() {
+        let base = 0;
+        AUTO_TICKERS.forEach((a) => {
+          base += (state.autoLevels[a.id] || 0) * a.sps;
+        });
+        return base * getGlobalMultiplier();
+      }
+
+      function getUpgradeCost(baseCost, level) {
+        return Math.floor(baseCost * Math.pow(1.15, level));
+      }
+
+      // ==================== PERSISTENCE (LOCALSTORAGE) ====================
+      function saveProgress() {
+        try {
+          const payload = {
+            shards: state.shards,
+            clickLevels: state.clickLevels,
+            autoLevels: state.autoLevels,
+            relicsOwned: state.relicsOwned,
+            use24Hour: state.use24Hour,
+            smoothSweep: state.smoothSweep,
+            showAnalog: state.showAnalog,
+            showDigital: state.showDigital,
+            showMarkers: state.showMarkers,
+            bezel: state.bezel,
+            soundEnabled: state.soundEnabled,
+            glassTheme: state.glassTheme,
+            glassBlur: state.glassBlur,
+            timerStyle: state.timerStyle,
+            studySubject: state.studySubject,
+            studyLogs: state.studyLogs,
+            skinScale: state.skinScale,
+            skinRotate: state.skinRotate,
+            faceTransparency: state.faceTransparency,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {}
+
+        // Save custom skin separately so quota errors on large images never block progress saving
+        try {
+          if (state.customSkinDataUrl && state.customSkinDataUrl.length < 2_500_000) {
+            localStorage.setItem(STORAGE_KEY + '_skin', state.customSkinDataUrl);
+          } else if (!state.customSkinDataUrl) {
+            localStorage.removeItem(STORAGE_KEY + '_skin');
+          }
+        } catch (e) {}
+      }
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (typeof saved.shards === 'number') state.shards = saved.shards;
+            if (saved.clickLevels) Object.assign(state.clickLevels, saved.clickLevels);
+            if (saved.autoLevels) Object.assign(state.autoLevels, saved.autoLevels);
+            if (saved.relicsOwned) Object.assign(state.relicsOwned, saved.relicsOwned);
+            if (typeof saved.use24Hour === 'boolean') state.use24Hour = saved.use24Hour;
+            if (typeof saved.smoothSweep === 'boolean') state.smoothSweep = saved.smoothSweep;
+            if (typeof saved.showAnalog === 'boolean') state.showAnalog = saved.showAnalog;
+            if (typeof saved.showDigital === 'boolean') state.showDigital = saved.showDigital;
+            if (typeof saved.showMarkers === 'boolean') state.showMarkers = saved.showMarkers;
+            if (typeof saved.bezel === 'string') state.bezel = saved.bezel;
+            if (typeof saved.soundEnabled === 'boolean') state.soundEnabled = saved.soundEnabled;
+            if (typeof saved.glassTheme === 'string') state.glassTheme = saved.glassTheme;
+            if (typeof saved.glassBlur === 'number') state.glassBlur = saved.glassBlur;
+            if (saved.timerStyle === 'stopwatch' || saved.timerStyle === 'countdown') {
+              state.timerStyle = saved.timerStyle;
+            }
+            if (typeof saved.studySubject === 'string' && saved.studySubject.trim()) {
+              state.studySubject = saved.studySubject.trim();
+            }
+            if (Array.isArray(saved.studyLogs)) {
+              state.studyLogs = saved.studyLogs.filter(
+                (entry) => entry && typeof entry.subject === 'string' && typeof entry.durationSec === 'number'
+              );
+            }
+            if (typeof saved.skinScale === 'number') state.skinScale = saved.skinScale;
+            if (typeof saved.skinRotate === 'number') state.skinRotate = saved.skinRotate;
+            if (typeof saved.faceTransparency === 'number') state.faceTransparency = saved.faceTransparency;
+          }
+        } catch (e) {}
+
+        try {
+          const savedSkin = localStorage.getItem(STORAGE_KEY + '_skin');
+          if (savedSkin && savedSkin.startsWith('data:image/')) {
+            state.customSkinDataUrl = savedSkin;
+          }
+        } catch (e) {}
+      }
+
+      // ==================== LIQUID GLASS THEME & BLUR CONTROLS ====================
+      const glassThemeBtns = document.querySelectorAll('.glass-theme-btn');
+      const sliderGlassBlur = document.getElementById('slider-glass-blur');
+      const valGlassBlur = document.getElementById('val-glass-blur');
+
+      function applyGlassTheme(themeName) {
+        const validThemes = ['crystal', 'ice', 'obsidian', 'aurora'];
+        const safeTheme = validThemes.includes(themeName) ? themeName : 'crystal';
+        state.glassTheme = safeTheme;
+
+        document.body.classList.remove(
+          'glass-theme-crystal',
+          'glass-theme-ice',
+          'glass-theme-obsidian',
+          'glass-theme-aurora'
+        );
+        document.body.classList.add(`glass-theme-${safeTheme}`);
+
+        glassThemeBtns.forEach((b) => {
+          const active = b.dataset.glassTheme === safeTheme;
+          b.classList.toggle('border-white/45', active);
+          b.classList.toggle('bg-white/20', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('border-white/15', !active);
+          b.classList.toggle('bg-white/5', !active);
+          b.classList.toggle('text-slate-300', !active);
+          b.classList.toggle('font-medium', !active);
+        });
+      }
+
+      function applyGlassBlur(px) {
+        const safePx = Number.isFinite(Number(px)) ? Number(px) : 22;
+        state.glassBlur = safePx;
+        document.documentElement.style.setProperty('--glass-blur', `${safePx}px`);
+        if (sliderGlassBlur) sliderGlassBlur.value = safePx;
+        if (valGlassBlur) valGlassBlur.textContent = `${safePx}px`;
+      }
+
+      glassThemeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyGlassTheme(btn.dataset.glassTheme);
+          saveProgress();
+          showToast('Glass theme updated');
+        });
+      });
+
+      if (sliderGlassBlur) {
+        sliderGlassBlur.addEventListener('input', (e) => {
+          applyGlassBlur(parseInt(e.target.value, 10));
+        });
+        sliderGlassBlur.addEventListener('change', () => saveProgress());
+      }
+
+      // ==================== GLASS STUDY TIMER & SUBJECT LOGGER LOGIC ====================
+      const timerStyleBtns = document.querySelectorAll('.timer-style-btn');
+      const timerModeBtns = document.querySelectorAll('.timer-mode-btn');
+      const DEFAULT_SUBJECTS = ['Physics', 'Math', 'Chemistry', 'English', 'Coding'];
+      const SUBJECT_PALETTE = [
+        { dot: 'bg-sky-300', bar: 'from-sky-400 to-cyan-300', badge: 'text-sky-200' },
+        { dot: 'bg-emerald-300', bar: 'from-emerald-400 to-teal-300', badge: 'text-emerald-200' },
+        { dot: 'bg-violet-300', bar: 'from-violet-400 to-fuchsia-300', badge: 'text-violet-200' },
+        { dot: 'bg-amber-300', bar: 'from-amber-400 to-yellow-300', badge: 'text-amber-200' },
+        { dot: 'bg-rose-300', bar: 'from-rose-400 to-pink-300', badge: 'text-rose-200' },
+        { dot: 'bg-indigo-300', bar: 'from-indigo-400 to-sky-300', badge: 'text-indigo-200' },
+      ];
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function getSubjectColor(subjectName) {
+        let hash = 0;
+        const clean = subjectName.trim().toLowerCase();
+        for (let i = 0; i < clean.length; i++) {
+          hash = (hash * 31 + clean.charCodeAt(i)) | 0;
+        }
+        return SUBJECT_PALETTE[Math.abs(hash) % SUBJECT_PALETTE.length];
+      }
+
+      function getActiveSubjectName() {
+        const val = (inputStudySubject.value || state.studySubject || '').trim();
+        return val || 'General Study';
+      }
+
+      function formatTimerClock(totalSec) {
+        const safe = Math.max(0, Math.floor(totalSec));
+        const hrs = Math.floor(safe / 3600);
+        const mins = Math.floor((safe % 3600) / 60);
+        const secs = safe % 60;
+        if (hrs > 0) {
+          return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function formatDurationHuman(totalSec) {
+        const safe = Math.max(0, Math.floor(totalSec));
+        const hrs = Math.floor(safe / 3600);
+        const mins = Math.floor((safe % 3600) / 60);
+        const secs = safe % 60;
+        if (hrs > 0) {
+          return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+        }
+        if (mins > 0) {
+          return secs > 0 && mins < 10 ? `${mins}m ${secs}s` : `${mins}m`;
+        }
+        return `${secs}s`;
+      }
+
+      function getCurrentHKTLogTime() {
+        try {
+          return new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Hong_Kong',
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+          }).format(new Date()) + ' HKT';
+        } catch (e) {
+          return 'HKT';
+        }
+      }
+
+      function renderSubjectChips() {
+        const seen = new Set();
+        const subjects = [];
+        [...DEFAULT_SUBJECTS, ...state.studyLogs.map((l) => l.subject)].forEach((s) => {
+          const clean = (s || '').trim();
+          const key = clean.toLowerCase();
+          if (clean && !seen.has(key)) {
+            seen.add(key);
+            subjects.push(clean);
+          }
+        });
+
+        const currentLower = getActiveSubjectName().toLowerCase();
+        subjectChipsContainer.innerHTML = subjects
+          .slice(0, 8)
+          .map((subj) => {
+            const active = subj.toLowerCase() === currentLower;
+            const color = getSubjectColor(subj);
+            return `
+              <button
+                type="button"
+                data-subject-chip="${escapeHtml(subj)}"
+                class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                  active
+                    ? 'border-white/50 bg-white/25 text-white shadow-sm'
+                    : 'border-white/15 bg-white/5 text-slate-200/85 hover:bg-white/15 hover:text-white'
+                }"
+              >
+                <span class="h-1.5 w-1.5 rounded-full ${color.dot}"></span>
+                <span>${escapeHtml(subj)}</span>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function renderStudyLogs() {
+        const totalSessions = state.studyLogs.length;
+        const totalSec = state.studyLogs.reduce((sum, item) => sum + (item.durationSec || 0), 0);
+
+        timerStatSessions.textContent = totalSessions.toString();
+        timerStatMinutes.textContent = totalSec > 0 ? formatDurationHuman(totalSec) : '0m';
+        btnClearStudyLog.classList.toggle('hidden', totalSessions === 0);
+
+        // Aggregate per subject (case-insensitive grouping, preserving latest capitalization)
+        const subjectMap = new Map();
+        state.studyLogs.forEach((entry) => {
+          const key = entry.subject.trim().toLowerCase();
+          if (!subjectMap.has(key)) {
+            subjectMap.set(key, { name: entry.subject.trim(), totalSec: 0, count: 0 });
+          }
+          const rec = subjectMap.get(key);
+          rec.totalSec += entry.durationSec;
+          rec.count += 1;
+        });
+
+        const breakdown = Array.from(subjectMap.values()).sort((a, b) => b.totalSec - a.totalSec);
+        subjectCountBadge.textContent = `${breakdown.length} ${breakdown.length === 1 ? 'subject' : 'subjects'}`;
+
+        if (breakdown.length === 0) {
+          studySubjectBreakdown.innerHTML =
+            '<p class="py-2 text-center text-[11px] text-slate-300/70">Start studying and click Log to track subjects.</p>';
+        } else {
+          studySubjectBreakdown.innerHTML = breakdown
+            .map((item) => {
+              const pct = totalSec > 0 ? Math.max(4, Math.round((item.totalSec / totalSec) * 100)) : 0;
+              const color = getSubjectColor(item.name);
+              return `
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <div class="flex min-w-0 items-center gap-1.5">
+                      <span class="h-2 w-2 shrink-0 rounded-full ${color.dot}"></span>
+                      <span class="truncate font-medium text-white">${escapeHtml(item.name)}</span>
+                      <span class="text-[10px] text-slate-300/70">(${item.count})</span>
+                    </div>
+                    <span class="shrink-0 font-mono text-[11px] font-semibold ${color.badge}">${formatDurationHuman(item.totalSec)}</span>
+                  </div>
+                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-gradient-to-r ${color.bar}" style="width: ${pct}%;"></div>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        if (state.studyLogs.length === 0) {
+          studyLogList.innerHTML =
+            '<p class="py-2 text-center text-[11px] text-slate-300/70">No study sessions logged yet.</p>';
+        } else {
+          studyLogList.innerHTML = state.studyLogs
+            .slice(0, 30)
+            .map((entry) => {
+              const color = getSubjectColor(entry.subject);
+              return `
+                <div class="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="h-1.5 w-1.5 shrink-0 rounded-full ${color.dot}"></span>
+                      <span class="truncate text-xs font-semibold text-white">${escapeHtml(entry.subject)}</span>
+                    </div>
+                    <p class="mt-0.5 text-[10px] text-slate-300/75">${escapeHtml(entry.timestampHKT || 'HKT')}</p>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-2">
+                    <span class="rounded-lg bg-white/10 px-2 py-0.5 font-mono text-[11px] font-semibold ${color.badge}">
+                      ${formatDurationHuman(entry.durationSec)}
+                    </span>
+                    <button
+                      type="button"
+                      data-delete-log="${escapeHtml(entry.id)}"
+                      title="Delete log entry"
+                      class="flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/25 hover:text-rose-200"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        renderSubjectChips();
+      }
+
+      function logStudySession(durationSec, customToastPrefix = null) {
+        const sec = Math.floor(durationSec);
+        if (sec < 1) {
+          showToast('Start the timer first to record study time.');
+          return false;
+        }
+
+        const subject = getActiveSubjectName();
+        state.studySubject = subject;
+        const entry = {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          subject,
+          durationSec: sec,
+          timestampHKT: getCurrentHKTLogTime(),
+        };
+
+        state.studyLogs.unshift(entry);
+        if (state.studyLogs.length > 100) {
+          state.studyLogs = state.studyLogs.slice(0, 100);
+        }
+
+        const bonusShards = Math.max(5, Math.round((sec / 60) * 10)) * getGlobalMultiplier();
+        state.shards += bonusShards;
+        updateShopUI();
+        renderStudyLogs();
+        saveProgress();
+        playTimerChime();
+
+        const prefix = customToastPrefix || `Logged ${formatDurationHuman(sec)} of ${subject}!`;
+        showToast(`${prefix} (+${formatNumber(bonusShards)} Shards)`);
+        return true;
+      }
+
+      function updateStudyTimerUI() {
+        const subject = getActiveSubjectName();
+        const isStopwatch = state.timerStyle === 'stopwatch';
+
+        countdownPresetsWrap.classList.toggle('hidden', isStopwatch);
+
+        if (isStopwatch) {
+          const formatted = formatTimerClock(state.timerElapsedSeconds);
+          const isIdle = !state.timerRunning && state.timerElapsedSeconds === 0;
+          timerDisplayMain.textContent = formatted;
+          timerPhaseBadge.textContent = state.timerRunning ? `Recording · ${subject}` : `Subject · ${subject}`;
+
+          // Subtle animated bar based on 60-minute cycle while logging
+          const cyclePct = ((state.timerElapsedSeconds % 3600) / 3600) * 100;
+          timerProgressBar.style.width = state.timerElapsedSeconds > 0 ? `${Math.max(4, cyclePct)}%` : '0%';
+
+          timerPillCountdown.textContent = isIdle ? 'Study Log' : formatted;
+          timerPillSubject.textContent = subject;
+          timerPillSubject.classList.toggle('hidden', isIdle);
+        } else {
+          const formatted = formatTimerClock(state.timerRemainingSeconds);
+          const isIdle = !state.timerRunning && state.timerRemainingSeconds === state.timerTotalSeconds;
+          const modeInfo = TIMER_MODES[state.timerMode] || TIMER_MODES.pomodoro;
+
+          timerDisplayMain.textContent = formatted;
+          timerPhaseBadge.textContent = modeInfo.isFocus
+            ? `${modeInfo.badge} · ${subject}`
+            : modeInfo.badge;
+
+          const pct = state.timerTotalSeconds > 0
+            ? Math.max(0, Math.min(100, (state.timerRemainingSeconds / state.timerTotalSeconds) * 100))
+            : 0;
+          timerProgressBar.style.width = `${pct}%`;
+
+          timerPillCountdown.textContent = isIdle ? 'Study Log' : formatted;
+          timerPillSubject.textContent = modeInfo.isFocus ? subject : modeInfo.label;
+          timerPillSubject.classList.toggle('hidden', isIdle);
+        }
+
+        timerPillActiveDot.classList.toggle('hidden', !state.timerRunning);
+
+        // Start/Pause button state
+        iconTimerPlay.classList.toggle('hidden', state.timerRunning);
+        iconTimerPause.classList.toggle('hidden', !state.timerRunning);
+        labelTimerStart.textContent = state.timerRunning ? 'Pause' : 'Start';
+
+        // Style tabs highlight
+        timerStyleBtns.forEach((b) => {
+          const active = b.dataset.timerStyle === state.timerStyle;
+          b.classList.toggle('bg-white/20', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('shadow-sm', active);
+          b.classList.toggle('text-slate-300', !active);
+          b.classList.toggle('font-medium', !active);
+        });
+
+        // Countdown preset buttons highlight
+        timerModeBtns.forEach((b) => {
+          const active = b.dataset.timerMode === state.timerMode;
+          b.classList.toggle('bg-white/20', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('shadow-sm', active);
+          b.classList.toggle('text-slate-300', !active);
+          b.classList.toggle('font-medium', !active);
+        });
+      }
+
+      function setTimerStyle(styleName) {
+        state.timerRunning = false;
+        state.timerStyle = styleName;
+        saveProgress();
+        updateStudyTimerUI();
+      }
+
+      function setTimerMode(modeKey, customMins = null) {
+        state.timerRunning = false;
+        state.timerMode = modeKey;
+        const mins = customMins !== null ? customMins : (TIMER_MODES[modeKey]?.minutes || 25);
+        state.timerTotalSeconds = mins * 60;
+        state.timerRemainingSeconds = mins * 60;
+        updateStudyTimerUI();
+      }
+
+      function handleCountdownComplete() {
+        state.timerRunning = false;
+        const modeInfo = TIMER_MODES[state.timerMode] || TIMER_MODES.pomodoro;
+
+        if (modeInfo.isFocus) {
+          logStudySession(state.timerTotalSeconds, `Completed ${formatDurationHuman(state.timerTotalSeconds)} of ${getActiveSubjectName()}!`);
+        } else {
+          playTimerChime();
+          showToast('Break finished! Ready for your next study session.');
+        }
+
+        if (state.timerAutoNext) {
+          const nextMode = modeInfo.isFocus ? 'short' : 'pomodoro';
+          setTimerMode(nextMode);
+          state.timerRunning = true;
+        } else {
+          state.timerRemainingSeconds = state.timerTotalSeconds;
+        }
+        updateStudyTimerUI();
+      }
+
+      // 1-second study timer / logger tick loop
+      setInterval(() => {
+        if (!state.timerRunning) return;
+        if (state.timerStyle === 'stopwatch') {
+          state.timerElapsedSeconds += 1;
+          updateStudyTimerUI();
+        } else if (state.timerRemainingSeconds > 0) {
+          state.timerRemainingSeconds -= 1;
+          updateStudyTimerUI();
+          if (state.timerRemainingSeconds === 0) {
+            handleCountdownComplete();
+          }
+        }
+      }, 1000);
+
+      btnToggleTimerPanel.addEventListener('click', () => {
+        setActivePanel(state.activePanel === 'timer' ? null : 'timer');
+      });
+
+      btnCloseTimerPanel.addEventListener('click', () => {
+        setActivePanel(null);
+      });
+
+      timerStyleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setTimerStyle(btn.dataset.timerStyle);
+        });
+      });
+
+      inputStudySubject.addEventListener('input', () => {
+        state.studySubject = getActiveSubjectName();
+        updateStudyTimerUI();
+        renderSubjectChips();
+      });
+
+      inputStudySubject.addEventListener('change', () => {
+        state.studySubject = getActiveSubjectName();
+        saveProgress();
+      });
+
+      subjectChipsContainer.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-subject-chip]');
+        if (!chip) return;
+        const chosen = chip.dataset.subjectChip;
+        inputStudySubject.value = chosen;
+        state.studySubject = chosen;
+        saveProgress();
+        updateStudyTimerUI();
+        renderSubjectChips();
+      });
+
+      timerModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setTimerMode(btn.dataset.timerMode);
+        });
+      });
+
+      btnTimerStart.addEventListener('click', () => {
+        getAudioContext();
+        if (state.timerStyle === 'countdown' && state.timerRemainingSeconds <= 0) {
+          state.timerRemainingSeconds = state.timerTotalSeconds;
+        }
+        state.timerRunning = !state.timerRunning;
+        updateStudyTimerUI();
+      });
+
+      btnTimerLog.addEventListener('click', () => {
+        if (state.timerStyle === 'stopwatch') {
+          const elapsed = state.timerElapsedSeconds;
+          if (logStudySession(elapsed)) {
+            state.timerRunning = false;
+            state.timerElapsedSeconds = 0;
+            updateStudyTimerUI();
+          }
+        } else {
+          const elapsed = state.timerTotalSeconds - state.timerRemainingSeconds;
+          if (logStudySession(elapsed)) {
+            state.timerRunning = false;
+            state.timerRemainingSeconds = state.timerTotalSeconds;
+            updateStudyTimerUI();
+          }
+        }
+      });
+
+      btnTimerReset.addEventListener('click', () => {
+        state.timerRunning = false;
+        if (state.timerStyle === 'stopwatch') {
+          state.timerElapsedSeconds = 0;
+        } else {
+          state.timerRemainingSeconds = state.timerTotalSeconds;
+        }
+        updateStudyTimerUI();
+      });
+
+      btnSetCustomMinutes.addEventListener('click', () => {
+        const val = parseInt(inputCustomMinutes.value, 10);
+        if (!val || val < 1 || val > 180) {
+          showToast('Enter between 1 and 180 minutes.');
+          return;
+        }
+        TIMER_MODES.custom.minutes = val;
+        TIMER_MODES.custom.label = `${val}m Custom`;
+        TIMER_MODES.custom.badge = `Custom (${val}m)`;
+        setTimerMode('custom', val);
+        showToast(`Custom timer set to ${val} minutes`);
+      });
+
+      toggleTimerAuto.addEventListener('change', (e) => {
+        state.timerAutoNext = e.target.checked;
+      });
+
+      studyLogList.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-delete-log]');
+        if (!delBtn) return;
+        const targetId = delBtn.dataset.deleteLog;
+        state.studyLogs = state.studyLogs.filter((entry) => entry.id !== targetId);
+        saveProgress();
+        renderStudyLogs();
+        showToast('Removed study log entry');
+      });
+
+      btnClearStudyLog.addEventListener('click', () => {
+        if (!state.clearLogConfirmPending) {
+          state.clearLogConfirmPending = true;
+          btnClearStudyLog.textContent = 'Confirm Clear';
+          btnClearStudyLog.classList.add('border-rose-300/60', 'bg-rose-500/25', 'text-rose-100');
+          setTimeout(() => {
+            state.clearLogConfirmPending = false;
+            btnClearStudyLog.textContent = 'Clear Log';
+            btnClearStudyLog.classList.remove('border-rose-300/60', 'bg-rose-500/25', 'text-rose-100');
+          }, 3500);
+          return;
+        }
+        state.clearLogConfirmPending = false;
+        state.studyLogs = [];
+        btnClearStudyLog.textContent = 'Clear Log';
+        btnClearStudyLog.classList.remove('border-rose-300/60', 'bg-rose-500/25', 'text-rose-100');
+        saveProgress();
+        renderStudyLogs();
+        showToast('Study log cleared');
+      });
+
+      // ==================== RELIC VISUAL EFFECTS ====================
+      function applyRelicVisuals() {
+        if (state.relicsOwned.gold_hand) {
+          handSecondLine.setAttribute('stroke', '#fbbf24');
+          handSecondDot.setAttribute('fill', '#fbbf24');
+          handSecond.classList.add('relic-gold-aura');
+        } else {
+          handSecond.classList.remove('relic-gold-aura');
+        }
+
+        if (state.relicsOwned.cyber_bezel) {
+          clockDial.classList.add('relic-cyber-bezel');
+        } else {
+          clockDial.classList.remove('relic-cyber-bezel');
+        }
+      }
+
+      // ==================== CLICKER PARTICLES & INTERACTION ====================
+      function spawnClickFeedback(x, y, amount) {
+        const ripple = document.createElement('div');
+        ripple.className = 'click-ripple-ring';
+        ripple.style.left = `${x}px`;
+        ripple.style.top = `${y}px`;
+        document.body.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 640);
+
+        const floater = document.createElement('div');
+        floater.className = 'floating-shard text-amber-200 text-base sm:text-lg';
+        const driftX = (Math.random() - 0.5) * 44;
+        floater.style.setProperty('--drift-x', `${driftX}px`);
+        floater.style.left = `${x}px`;
+        floater.style.top = `${y}px`;
+        floater.textContent = `+${formatNumber(amount)}`;
+        document.body.appendChild(floater);
+        setTimeout(() => floater.remove(), 960);
+
+        if (state.relicsOwned.hk_fireworks) {
+          const colors = ['#7dd3fc', '#fde68a', '#fda4af', '#d8b4fe', '#6ee7b7'];
+          for (let i = 0; i < 8; i++) {
+            const spark = document.createElement('div');
+            spark.className = 'firework-particle';
+            const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
+            const dist = 36 + Math.random() * 44;
+            spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+            spark.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+            spark.style.backgroundColor = colors[i % colors.length];
+            spark.style.boxShadow = `0 0 8px ${colors[i % colors.length]}`;
+            spark.style.left = `${x}px`;
+            spark.style.top = `${y}px`;
+            document.body.appendChild(spark);
+            setTimeout(() => spark.remove(), 760);
+          }
+        }
+      }
+
+      function handleClockHarvest(clientX, clientY, targetEl) {
+        const earned = getShardsPerClick();
+        state.shards += earned;
+
+        targetEl.classList.remove('animate-clock-pulse');
+        void targetEl.offsetWidth;
+        targetEl.classList.add('animate-clock-pulse');
+
+        playClickSound();
+        spawnClickFeedback(clientX, clientY, earned);
+        updateShopUI();
+      }
+
+      clockDial.addEventListener('click', (e) => {
+        handleClockHarvest(e.clientX, e.clientY, clockDial);
+      });
+
+      clockDial.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const rect = clockDial.getBoundingClientRect();
+          handleClockHarvest(rect.left + rect.width / 2, rect.top + rect.height / 2, clockDial);
+        }
+      });
+
+      digitalWrapper.addEventListener('click', (e) => {
+        handleClockHarvest(e.clientX, e.clientY, digitalWrapper);
+      });
+
+      digitalWrapper.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const rect = digitalWrapper.getBoundingClientRect();
+          handleClockHarvest(rect.left + rect.width / 2, rect.top + rect.height / 2, digitalWrapper);
+        }
+      });
+
+      // ==================== RENDER & UPDATE SHOP UI ====================
+      function renderShopLists() {
+        shopPanelClick.innerHTML = CLICK_UPGRADES.map((u) => {
+          const lvl = state.clickLevels[u.id] || 0;
+          const cost = getUpgradeCost(u.baseCost, lvl);
+          const canAfford = state.shards >= cost;
+          return `
+            <button
+              type="button"
+              data-buy-click="${u.id}"
+              class="glass-card flex w-full items-center justify-between gap-3 rounded-2xl ${
+                canAfford ? 'hover:bg-white/20' : 'opacity-60'
+              } p-3 text-left transition active:scale-[0.98]"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-lg ring-1 ring-amber-200/30">${u.icon}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <p class="truncate text-xs font-semibold text-white">${u.name}</p>
+                    <span class="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">Lv.${lvl}</span>
+                  </div>
+                  <p class="text-[11px] text-sky-200">${u.desc}</p>
+                </div>
+              </div>
+              <div class="shrink-0 rounded-xl ${
+                canAfford ? 'bg-amber-300/20 text-amber-100 border border-amber-200/40' : 'bg-white/10 text-slate-300'
+              } px-2.5 py-1.5 text-right font-mono text-xs font-semibold">
+                ${formatNumber(cost)}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        shopPanelAuto.innerHTML = AUTO_TICKERS.map((a) => {
+          const lvl = state.autoLevels[a.id] || 0;
+          const cost = getUpgradeCost(a.baseCost, lvl);
+          const canAfford = state.shards >= cost;
+          return `
+            <button
+              type="button"
+              data-buy-auto="${a.id}"
+              class="glass-card flex w-full items-center justify-between gap-3 rounded-2xl ${
+                canAfford ? 'hover:bg-white/20' : 'opacity-60'
+              } p-3 text-left transition active:scale-[0.98]"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-300/15 text-lg ring-1 ring-emerald-200/30">${a.icon}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <p class="truncate text-xs font-semibold text-white">${a.name}</p>
+                    <span class="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">x${lvl}</span>
+                  </div>
+                  <p class="text-[11px] text-emerald-200">${a.desc}</p>
+                </div>
+              </div>
+              <div class="shrink-0 rounded-xl ${
+                canAfford ? 'bg-emerald-300/20 text-emerald-100 border border-emerald-200/40' : 'bg-white/10 text-slate-300'
+              } px-2.5 py-1.5 text-right font-mono text-xs font-semibold">
+                ${formatNumber(cost)}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        shopPanelRelics.innerHTML = CHRONO_RELICS.map((r) => {
+          const owned = Boolean(state.relicsOwned[r.id]);
+          const canAfford = !owned && state.shards >= r.cost;
+          return `
+            <button
+              type="button"
+              data-buy-relic="${r.id}"
+              ${owned ? 'disabled' : ''}
+              class="glass-card flex w-full items-center justify-between gap-3 rounded-2xl ${
+                owned ? 'border-purple-300/45 bg-purple-400/20' : canAfford ? 'hover:bg-white/20' : 'opacity-60'
+              } p-3 text-left transition active:scale-[0.98]"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-300/20 text-lg ring-1 ring-purple-200/30">${r.icon}</span>
+                <div class="min-w-0">
+                  <p class="truncate text-xs font-semibold text-white">${r.name}</p>
+                  <p class="text-[11px] leading-snug text-purple-100/90">${r.desc}</p>
+                </div>
+              </div>
+              <div class="shrink-0 rounded-xl ${
+                owned
+                  ? 'bg-purple-400/30 text-purple-100 border border-purple-200/40'
+                  : canAfford
+                  ? 'bg-amber-300/20 text-amber-100 border border-amber-200/40'
+                  : 'bg-white/10 text-slate-300'
+              } px-2.5 py-1.5 font-mono text-xs font-semibold">
+                ${owned ? 'OWNED' : formatNumber(r.cost)}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function updateShopUI() {
+        const formattedShards = formatNumber(state.shards);
+        hudShardsCount.textContent = formattedShards;
+        shopStatShards.textContent = formattedShards;
+        shopStatSpc.textContent = `+${formatNumber(getShardsPerClick())}`;
+        shopStatSps.textContent = `+${formatNumber(getShardsPerSecond())}/s`;
+
+        if (state.activePanel === 'shop') {
+          renderShopLists();
+        }
+      }
+
+      shopDrawer.addEventListener('click', (e) => {
+        const clickBtn = e.target.closest('[data-buy-click]');
+        if (clickBtn) {
+          const id = clickBtn.dataset.buyClick;
+          const item = CLICK_UPGRADES.find((u) => u.id === id);
+          if (!item) return;
+          const lvl = state.clickLevels[id] || 0;
+          const cost = getUpgradeCost(item.baseCost, lvl);
+          if (state.shards >= cost) {
+            state.shards -= cost;
+            state.clickLevels[id] = lvl + 1;
+            playPurchaseSound();
+            updateShopUI();
+            saveProgress();
+            showToast(`Upgraded ${item.name} to Lv.${lvl + 1}!`);
+          } else {
+            showToast(`Need ${formatNumber(cost)} Time Shards!`);
+          }
+          return;
+        }
+
+        const autoBtn = e.target.closest('[data-buy-auto]');
+        if (autoBtn) {
+          const id = autoBtn.dataset.buyAuto;
+          const item = AUTO_TICKERS.find((a) => a.id === id);
+          if (!item) return;
+          const lvl = state.autoLevels[id] || 0;
+          const cost = getUpgradeCost(item.baseCost, lvl);
+          if (state.shards >= cost) {
+            state.shards -= cost;
+            state.autoLevels[id] = lvl + 1;
+            playPurchaseSound();
+            updateShopUI();
+            saveProgress();
+            showToast(`Acquired ${item.name} (x${lvl + 1})!`);
+          } else {
+            showToast(`Need ${formatNumber(cost)} Time Shards!`);
+          }
+          return;
+        }
+
+        const relicBtn = e.target.closest('[data-buy-relic]');
+        if (relicBtn) {
+          const id = relicBtn.dataset.buyRelic;
+          const item = CHRONO_RELICS.find((r) => r.id === id);
+          if (!item || state.relicsOwned[id]) return;
+          if (state.shards >= item.cost) {
+            state.shards -= item.cost;
+            state.relicsOwned[id] = true;
+            playPurchaseSound();
+            applyRelicVisuals();
+            updateShopUI();
+            saveProgress();
+            showToast(`Unlocked Relic: ${item.name}!`);
+          } else {
+            showToast(`Need ${formatNumber(item.cost)} Time Shards!`);
+          }
+        }
+      });
+
+      btnOpenShop.addEventListener('click', () => {
+        setActivePanel(state.activePanel === 'shop' ? null : 'shop');
+      });
+
+      btnCloseShop.addEventListener('click', () => {
+        setActivePanel(null);
+      });
+
+      const shopTabBtns = document.querySelectorAll('.shop-tab-btn');
+      const shopPanels = {
+        click: shopPanelClick,
+        auto: shopPanelAuto,
+        relics: shopPanelRelics,
+      };
+
+      shopTabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.shopTab;
+          shopTabBtns.forEach((b) => {
+            b.classList.remove('bg-white/20', 'text-amber-200', 'font-semibold', 'shadow-sm');
+            b.classList.add('text-slate-300', 'font-medium');
+          });
+          btn.classList.add('bg-white/20', 'text-amber-200', 'font-semibold', 'shadow-sm');
+          btn.classList.remove('text-slate-300', 'font-medium');
+
+          Object.keys(shopPanels).forEach((k) => {
+            shopPanels[k].classList.toggle('hidden', k !== target);
+          });
+        });
+      });
+
+      btnResetClicker.addEventListener('click', () => {
+        if (!state.resetConfirmPending) {
+          state.resetConfirmPending = true;
+          btnResetClicker.textContent = 'Click again to confirm reset';
+          btnResetClicker.classList.add('border-rose-300/60', 'bg-rose-500/25', 'text-rose-100');
+          setTimeout(() => {
+            state.resetConfirmPending = false;
+            btnResetClicker.textContent = 'Reset Clicker Progress';
+            btnResetClicker.classList.remove('border-rose-300/60', 'bg-rose-500/25', 'text-rose-100');
+          }, 3500);
+          return;
+        }
+
+        state.resetConfirmPending = false;
+        state.shards = 0;
+        state.clickLevels = { quartz: 0, tourbillon: 0, atomic: 0, quantum: 0 };
+        state.autoLevels = { pendulum: 0, starferry: 0, tsingma: 0, harbourlaser: 0, hkobservatory: 0 };
+        state.relicsOwned = { gold_hand: false, cyber_bezel: false, hk_fireworks: false };
+        btnResetClicker.textContent = 'Reset Clicker Progress';
+        btnResetClicker.classList.remove('border-rose-300/60', 'bg-rose-500/25', 'text-rose-100');
+
+        applyRelicVisuals();
+        handSecondLine.setAttribute('stroke', colorSecond.value);
+        handSecondDot.setAttribute('fill', colorSecond.value);
+        renderShopLists();
+        updateShopUI();
+        saveProgress();
+        showToast('Clicker progress reset.');
+      });
+
+      function updateSoundIcon() {
+        iconSoundOn.classList.toggle('hidden', !state.soundEnabled);
+        iconSoundOff.classList.toggle('hidden', state.soundEnabled);
+      }
+
+      btnToggleSound.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        updateSoundIcon();
+        saveProgress();
+        showToast(state.soundEnabled ? 'Sound effects enabled' : 'Sound effects muted');
+      });
+
+      let autoSaveCounter = 0;
+      setInterval(() => {
+        const sps = getShardsPerSecond();
+        if (sps > 0) {
+          state.shards += sps / 10;
+          updateShopUI();
+        }
+        autoSaveCounter++;
+        if (autoSaveCounter >= 50) {
+          autoSaveCounter = 0;
+          saveProgress();
+        }
+      }, 100);
+
+      // ==================== TOAST HELPER ====================
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-4');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-4');
+        }, 2800);
+      }
+
+      // ==================== BUILD SVG CLOCK MARKERS ====================
+      function renderClockMarkers(color = '#f1f5f9') {
+        state.markerColor = color;
+        clockMarkers.innerHTML = '';
+        if (!state.showMarkers) return;
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+
+        for (let i = 0; i < 60; i++) {
+          const angle = (i * 6) * (Math.PI / 180);
+          const isHour = i % 5 === 0;
+          const rOuter = 92;
+          const rInner = isHour ? 82 : 87;
+
+          const x1 = 100 + rInner * Math.sin(angle);
+          const y1 = 100 - rInner * Math.cos(angle);
+          const x2 = 100 + rOuter * Math.sin(angle);
+          const y2 = 100 - rOuter * Math.cos(angle);
+
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', x1.toFixed(2));
+          line.setAttribute('y1', y1.toFixed(2));
+          line.setAttribute('x2', x2.toFixed(2));
+          line.setAttribute('y2', y2.toFixed(2));
+          line.setAttribute('stroke', color);
+          line.setAttribute('stroke-width', isHour ? '2.4' : '1');
+          line.setAttribute('stroke-opacity', isHour ? '0.92' : '0.48');
+          line.setAttribute('stroke-linecap', 'round');
+          clockMarkers.appendChild(line);
+        }
+
+        for (let h = 1; h <= 12; h++) {
+          const angle = (h * 30) * (Math.PI / 180);
+          const rText = 69;
+          const x = 100 + rText * Math.sin(angle);
+          const y = 100 - rText * Math.cos(angle);
+
+          const text = document.createElementNS(svgNS, 'text');
+          text.setAttribute('x', x.toFixed(2));
+          text.setAttribute('y', y.toFixed(2));
+          text.setAttribute('fill', color);
+          text.setAttribute('font-size', '12.5');
+          text.setAttribute('font-weight', '600');
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('dominant-baseline', 'central');
+          text.textContent = h.toString();
+          clockMarkers.appendChild(text);
+        }
+      }
+
+      // ==================== HONG KONG TIME ENGINE ====================
+      const hkPartsFormatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Hong_Kong',
+        hour12: false,
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        weekday: 'long',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+
+      function getHongKongTime() {
+        const now = new Date();
+        const parts = hkPartsFormatter.formatToParts(now);
+        const map = {};
+        for (const p of parts) {
+          map[p.type] = p.value;
+        }
+        const hour24 = parseInt(map.hour, 10) % 24;
+        const minute = parseInt(map.minute, 10);
+        const second = parseInt(map.second, 10);
+        const ms = now.getMilliseconds();
+
+        return {
+          hour24,
+          minute,
+          second,
+          ms,
+          weekday: map.weekday,
+          month: map.month,
+          day: map.day,
+          year: map.year,
+        };
+      }
+
+      function updateClock() {
+        const t = getHongKongTime();
+
+        // Update analog clock hands
+        const secFraction = state.smoothSweep ? t.second + t.ms / 1000 : t.second;
+        const secAngle = secFraction * 6;
+        const minAngle = (t.minute + secFraction / 60) * 6;
+        const hourAngle = ((t.hour24 % 12) + t.minute / 60 + t.second / 3600) * 30;
+
+        handHour.setAttribute('transform', `rotate(${hourAngle.toFixed(2)} 100 100)`);
+        handMinute.setAttribute('transform', `rotate(${minAngle.toFixed(2)} 100 100)`);
+        handSecond.setAttribute('transform', `rotate(${secAngle.toFixed(2)} 100 100)`);
+
+        // Update digital time readout
+        const mm = String(t.minute).padStart(2, '0');
+        const ss = String(t.second).padStart(2, '0');
+
+        if (state.use24Hour) {
+          const hh = String(t.hour24).padStart(2, '0');
+          digitalTimeEl.textContent = `${hh}:${mm}:${ss}`;
+          digitalAmpmEl.classList.add('hidden');
+        } else {
+          const ampm = t.hour24 >= 12 ? 'PM' : 'AM';
+          const hour12 = t.hour24 % 12 || 12;
+          const hh = String(hour12).padStart(2, '0');
+          digitalTimeEl.textContent = `${hh}:${mm}:${ss}`;
+          digitalAmpmEl.textContent = ampm;
+          digitalAmpmEl.classList.remove('hidden');
+        }
+
+        // Update date display
+        digitalDateEl.textContent = `${t.weekday}, ${t.month} ${t.day}, ${t.year}`;
+
+        requestAnimationFrame(updateClock);
+      }
+
+      // ==================== UNIFIED SINGLE-WINDOW MANAGER & TABS ====================
+      function setActivePanel(panelName) {
+        state.activePanel = panelName;
+        const isShop = panelName === 'shop';
+        const isTimer = panelName === 'timer';
+        const isCustomize = panelName === 'customize';
+
+        shopDrawer.classList.toggle('is-open', isShop);
+        studyTimerPanel.classList.toggle('is-open', isTimer);
+        drawer.classList.toggle('is-open', isCustomize);
+
+        // Hide all floating HUD buttons while any window is open
+        document.body.classList.toggle('panel-open', Boolean(panelName));
+
+        if (isShop) {
+          renderShopLists();
+          updateShopUI();
+        }
+      }
+
+      btnOpenDrawer.addEventListener('click', () => {
+        setActivePanel(state.activePanel === 'customize' ? null : 'customize');
+      });
+
+      btnCloseDrawer.addEventListener('click', () => {
+        setActivePanel(null);
+      });
+
+      // Escape key closes active window or exits Focus Mode
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (state.activePanel) {
+            setActivePanel(null);
+          } else if (state.focusMode) {
+            setFocusMode(false);
+          }
+        }
+      });
+
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const panels = {
+        skin: document.getElementById('panel-skin'),
+        background: document.getElementById('panel-background'),
+        display: document.getElementById('panel-display'),
+      };
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabBtns.forEach((b) => {
+            b.classList.remove('bg-white/20', 'text-white', 'font-semibold', 'shadow-sm');
+            b.classList.add('text-slate-300', 'font-medium');
+          });
+          btn.classList.add('bg-white/20', 'text-white', 'font-semibold', 'shadow-sm');
+          btn.classList.remove('text-slate-300', 'font-medium');
+
+          Object.keys(panels).forEach((k) => {
+            panels[k].classList.toggle('hidden', k !== target);
+          });
+        });
+      });
+
+      // ==================== FULLSCREEN / FOCUS MODE TOGGLE ====================
+      function setFocusMode(enabled) {
+        state.focusMode = enabled;
+        topLeftHud.classList.toggle('hidden', enabled);
+        topRightHud.classList.toggle('hidden', enabled);
+        btnExitFocus.classList.toggle('hidden', !enabled);
+        btnExitFocus.classList.toggle('flex', enabled);
+        if (enabled) {
+          setActivePanel(null);
+        }
+      }
+
+      btnExitFocus.addEventListener('click', () => setFocusMode(false));
+
+      btnFullscreen.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (err) {
+          setFocusMode(true);
+          showToast('Focus Mode active — press F11 (or Cmd+Ctrl+F) for browser fullscreen');
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        const isFs = Boolean(document.fullscreenElement);
+        iconFsEnter.classList.toggle('hidden', isFs);
+        iconFsExit.classList.toggle('hidden', !isFs);
+      });
+
+      // ==================== BACKGROUND CUSTOMIZATION ====================
+      const bgDropzone = document.getElementById('bg-dropzone');
+      const inputBgFile = document.getElementById('input-bg-file');
+      const bgFileStatus = document.getElementById('bg-file-status');
+      const sliderBgBlur = document.getElementById('slider-bg-blur');
+      const valBgBlur = document.getElementById('val-bg-blur');
+      const sliderBgTint = document.getElementById('slider-bg-tint');
+      const valBgTint = document.getElementById('val-bg-tint');
+      const bgFitBtns = document.querySelectorAll('.bg-fit-btn');
+      const bgPresetBtns = document.querySelectorAll('.bg-preset-btn');
+      const btnResetBg = document.getElementById('btn-reset-bg');
+
+      function loadBackgroundFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file (JPG, PNG, WebP, GIF).');
+          return;
+        }
+        try {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            state.hasCustomBg = true;
+            bgLayer.classList.remove('bg-preset-harbour', 'bg-preset-kowloon', 'bg-preset-peak', 'bg-preset-minimal');
+            bgLayer.style.backgroundImage = `url("${e.target.result}")`;
+
+            // User image priority: hide colored ambient orbs & set overlay tint to 0% so photo colors stay 100% untouched
+            ambientOrbs.classList.add('hidden');
+            sliderBgTint.value = 0;
+            updateOverlayTint(0);
+
+            bgFileStatus.textContent = `Loaded (True Color): ${file.name}`;
+            inputBgFile.value = '';
+            showToast('Background image applied in 100% true colors!');
+          };
+          reader.onerror = () => {
+            showToast('Failed to read the image file.');
+          };
+          reader.readAsDataURL(file);
+        } catch (err) {
+          showToast('Error loading background image.');
+        }
+      }
+
+      bgDropzone.addEventListener('click', () => inputBgFile.click());
+      inputBgFile.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadBackgroundFile(e.target.files[0]);
+        }
+      });
+
+      bgDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        bgDropzone.classList.add('border-sky-300', 'bg-white/20');
+      });
+      bgDropzone.addEventListener('dragleave', () => {
+        bgDropzone.classList.remove('border-sky-300', 'bg-white/20');
+      });
+      bgDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        bgDropzone.classList.remove('border-sky-300', 'bg-white/20');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadBackgroundFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Global window drag-and-drop for instant background import
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        globalDropOverlay.classList.remove('hidden');
+        globalDropOverlay.classList.add('flex');
+      });
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          globalDropOverlay.classList.add('hidden');
+          globalDropOverlay.classList.remove('flex');
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        globalDropOverlay.classList.add('hidden');
+        globalDropOverlay.classList.remove('flex');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadBackgroundFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      bgFitBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const fit = btn.dataset.bgFit;
+          bgLayer.style.backgroundSize = fit;
+          bgFitBtns.forEach((b) => {
+            b.classList.remove('border-white/45', 'bg-white/20', 'text-white', 'font-semibold');
+            b.classList.add('border-white/15', 'bg-white/5', 'text-slate-300', 'font-medium');
+          });
+          btn.classList.add('border-white/45', 'bg-white/20', 'text-white', 'font-semibold');
+          btn.classList.remove('border-white/15', 'bg-white/5', 'text-slate-300', 'font-medium');
+        });
+      });
+
+      sliderBgBlur.addEventListener('input', (e) => {
+        const px = e.target.value;
+        valBgBlur.textContent = `${px}px`;
+        bgLayer.style.filter = px > 0 ? `blur(${px}px)` : 'none';
+      });
+
+      function updateOverlayTint(val) {
+        const num = parseInt(val, 10);
+        if (num < 0) {
+          const alpha = Math.abs(num) / 100;
+          bgOverlay.style.backgroundColor = `rgba(0, 0, 0, ${alpha})`;
+          valBgTint.textContent = `Dark ${Math.abs(num)}%`;
+        } else if (num > 0) {
+          const alpha = num / 100;
+          bgOverlay.style.backgroundColor = `rgba(255, 255, 255, ${alpha})`;
+          valBgTint.textContent = `Light ${num}%`;
+        } else {
+          bgOverlay.style.backgroundColor = 'transparent';
+          valBgTint.textContent = 'Neutral 0%';
+        }
+      }
+      sliderBgTint.addEventListener('input', (e) => updateOverlayTint(e.target.value));
+
+      bgPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.bgPreset;
+          state.hasCustomBg = false;
+          ambientOrbs.classList.remove('hidden');
+          bgLayer.style.backgroundImage = '';
+          bgLayer.classList.remove('bg-preset-harbour', 'bg-preset-kowloon', 'bg-preset-peak', 'bg-preset-minimal');
+          bgLayer.classList.add(`bg-preset-${preset}`);
+          bgFileStatus.textContent = 'JPG, PNG, WebP, GIF';
+          inputBgFile.value = '';
+          showToast('Background preset applied');
+        });
+      });
+
+      btnResetBg.addEventListener('click', () => {
+        state.hasCustomBg = false;
+        ambientOrbs.classList.remove('hidden');
+        bgLayer.style.backgroundImage = '';
+        bgLayer.style.backgroundSize = 'cover';
+        bgLayer.style.filter = 'none';
+        bgLayer.classList.remove('bg-preset-kowloon', 'bg-preset-peak', 'bg-preset-minimal');
+        bgLayer.classList.add('bg-preset-harbour');
+
+        sliderBgBlur.value = 0;
+        valBgBlur.textContent = '0px';
+        sliderBgTint.value = -16;
+        updateOverlayTint(-16);
+        bgFileStatus.textContent = 'JPG, PNG, WebP, GIF';
+        inputBgFile.value = '';
+        showToast('Background reset to default');
+      });
+
+      // ==================== CLOCK SKIN & FACE TRANSPARENCY CUSTOMIZATION ====================
+      const skinDropzone = document.getElementById('skin-dropzone');
+      const inputSkinFile = document.getElementById('input-skin-file');
+      const skinFileStatus = document.getElementById('skin-file-status');
+      const badgeSkinTruecolor = document.getElementById('badge-skin-truecolor');
+      const skinPreviewThumb = document.getElementById('skin-preview-thumb');
+      const skinUploadIcon = document.getElementById('skin-upload-icon');
+      const btnRemoveSkin = document.getElementById('btn-remove-skin');
+
+      const sliderFaceTransparency = document.getElementById('slider-face-transparency');
+      const valFaceTransparency = document.getElementById('val-face-transparency');
+      const sliderSkinScale = document.getElementById('slider-skin-scale');
+      const valSkinScale = document.getElementById('val-skin-scale');
+      const sliderSkinRotate = document.getElementById('slider-skin-rotate');
+      const valSkinRotate = document.getElementById('val-skin-rotate');
+      const toggleMarkers = document.getElementById('toggle-markers');
+      const colorHands = document.getElementById('color-hands');
+      const hexHands = document.getElementById('hex-hands');
+      const colorSecond = document.getElementById('color-second');
+      const hexSecond = document.getElementById('hex-second');
+      const bezelBtns = document.querySelectorAll('.bezel-btn');
+      const skinPresetBtns = document.querySelectorAll('.skin-preset-btn');
+      const btnResetSkin = document.getElementById('btn-reset-skin');
+
+      function updateClockFaceAppearance() {
+        const scale = state.skinScale / 100;
+        const opacity = Math.max(0, Math.min(1, (100 - state.faceTransparency) / 100));
+
+        clockSkinImg.style.transform = `scale(${scale}) rotate(${state.skinRotate}deg)`;
+
+        if (state.customSkinDataUrl) {
+          // User image priority: completely suppress frosted glass tint & specular glare so colors stay 100% authentic
+          dialGlassBase.classList.add('hidden');
+          dialSpecular.classList.add('hidden');
+          clockSkinImg.classList.remove('hidden');
+          clockSkinImg.style.opacity = opacity.toString();
+        } else {
+          // Default glass dial mode: apply transparency slider to the glass dial face itself
+          clockSkinImg.classList.add('hidden');
+          dialGlassBase.classList.remove('hidden');
+          dialSpecular.classList.remove('hidden');
+          dialGlassBase.style.opacity = opacity.toString();
+          dialSpecular.style.opacity = opacity.toString();
+        }
+
+        valFaceTransparency.textContent = `${state.faceTransparency}%`;
+        sliderFaceTransparency.value = state.faceTransparency;
+
+        valSkinScale.textContent = `${state.skinScale}%`;
+        sliderSkinScale.value = state.skinScale;
+
+        valSkinRotate.textContent = `${state.skinRotate}°`;
+        sliderSkinRotate.value = state.skinRotate;
+      }
+
+      function applyCustomSkinImage(dataUrl, fileName = 'Custom Face') {
+        state.customSkinDataUrl = dataUrl;
+        if (dataUrl) {
+          clockSkinImg.src = dataUrl;
+
+          // Show live circular thumbnail & True-Color Priority pill in Customize drawer
+          skinPreviewThumb.src = dataUrl;
+          skinPreviewThumb.classList.remove('hidden');
+          skinUploadIcon.classList.add('hidden');
+          btnRemoveSkin.classList.remove('hidden');
+          badgeSkinTruecolor.classList.remove('hidden');
+          badgeSkinTruecolor.classList.add('inline-flex');
+          skinFileStatus.textContent = `Active: ${fileName}`;
+        } else {
+          clockSkinImg.removeAttribute('src');
+
+          skinPreviewThumb.removeAttribute('src');
+          skinPreviewThumb.classList.add('hidden');
+          skinUploadIcon.classList.remove('hidden');
+          btnRemoveSkin.classList.add('hidden');
+          badgeSkinTruecolor.classList.add('hidden');
+          badgeSkinTruecolor.classList.remove('inline-flex');
+          skinFileStatus.textContent = 'PNG, JPG, WebP, SVG, GIF';
+        }
+        updateClockFaceAppearance();
+      }
+
+      function loadSkinFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image (PNG, JPG, WebP, SVG, GIF).');
+          return;
+        }
+        try {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            // Reset transparency to 0% (100% solid true-color) whenever a new custom clock face is imported
+            state.faceTransparency = 0;
+            applyCustomSkinImage(e.target.result, file.name);
+            inputSkinFile.value = '';
+            saveProgress();
+            showToast('Custom clock face applied in 100% true colors!');
+          };
+          reader.onerror = () => showToast('Failed to read clock skin image.');
+          reader.readAsDataURL(file);
+        } catch (err) {
+          showToast('Error loading clock skin.');
+        }
+      }
+
+      skinDropzone.addEventListener('click', () => inputSkinFile.click());
+      inputSkinFile.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadSkinFile(e.target.files[0]);
+        }
+      });
+
+      // Drag-and-drop directly onto Clock Skin dropzone (stops propagation so it doesn't overwrite background)
+      skinDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        skinDropzone.classList.add('border-sky-300', 'bg-white/20');
+      });
+      skinDropzone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        skinDropzone.classList.remove('border-sky-300', 'bg-white/20');
+      });
+      skinDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragCounter = 0;
+        globalDropOverlay.classList.add('hidden');
+        globalDropOverlay.classList.remove('flex');
+        skinDropzone.classList.remove('border-sky-300', 'bg-white/20');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadSkinFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      btnRemoveSkin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyCustomSkinImage('');
+        inputSkinFile.value = '';
+        saveProgress();
+        showToast('Custom clock face removed');
+      });
+
+      sliderFaceTransparency.addEventListener('input', (e) => {
+        state.faceTransparency = parseInt(e.target.value, 10);
+        updateClockFaceAppearance();
+      });
+      sliderFaceTransparency.addEventListener('change', () => saveProgress());
+
+      sliderSkinScale.addEventListener('input', (e) => {
+        state.skinScale = parseInt(e.target.value, 10);
+        updateClockFaceAppearance();
+      });
+      sliderSkinScale.addEventListener('change', () => saveProgress());
+
+      sliderSkinRotate.addEventListener('input', (e) => {
+        state.skinRotate = parseInt(e.target.value, 10);
+        updateClockFaceAppearance();
+      });
+      sliderSkinRotate.addEventListener('change', () => saveProgress());
+
+      toggleMarkers.addEventListener('change', (e) => {
+        state.showMarkers = e.target.checked;
+        renderClockMarkers(state.markerColor);
+        saveProgress();
+      });
+
+      colorHands.addEventListener('input', (e) => {
+        const c = e.target.value;
+        hexHands.textContent = c;
+        handHour.setAttribute('stroke', c);
+        handMinute.setAttribute('stroke', c);
+      });
+
+      colorSecond.addEventListener('input', (e) => {
+        const c = e.target.value;
+        hexSecond.textContent = c;
+        handSecondLine.setAttribute('stroke', c);
+        handSecondDot.setAttribute('fill', c);
+      });
+
+      function setBezel(styleName) {
+        state.bezel = styleName;
+        clockDial.classList.remove('bezel-classic', 'bezel-glass', 'bezel-minimal', 'bezel-neon');
+        clockDial.classList.add(`bezel-${styleName}`);
+
+        bezelBtns.forEach((b) => {
+          const active = b.dataset.bezel === styleName;
+          b.classList.toggle('border-white/45', active);
+          b.classList.toggle('bg-white/20', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('border-white/15', !active);
+          b.classList.toggle('bg-white/5', !active);
+          b.classList.toggle('text-slate-300', !active);
+          b.classList.toggle('font-medium', !active);
+        });
+      }
+
+      bezelBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setBezel(btn.dataset.bezel);
+          saveProgress();
+        });
+      });
+
+      // Built-in Frosted Glass Dial Presets
+      const skinPresets = {
+        slate: {
+          bg: 'var(--dial-glass-bg)',
+          hands: '#ffffff',
+          second: '#f43f5e',
+          markers: '#f1f5f9',
+          bezel: 'classic',
+        },
+        ivory: {
+          bg: 'radial-gradient(circle at 30% 25%, rgba(255,255,255,0.72) 0%, rgba(241,245,249,0.48) 100%)',
+          hands: '#0f172a',
+          second: '#e11d48',
+          markers: '#1e293b',
+          bezel: 'classic',
+        },
+        glass: {
+          bg: 'rgba(255, 255, 255, 0.08)',
+          hands: '#ffffff',
+          second: '#7dd3fc',
+          markers: '#ffffff',
+          bezel: 'glass',
+        },
+        minimal: {
+          bg: 'rgba(15, 23, 42, 0.36)',
+          hands: '#ffffff',
+          second: '#fde68a',
+          markers: '#e2e8f0',
+          bezel: 'minimal',
+        },
+      };
+
+      function applySkinPreset(name) {
+        const p = skinPresets[name];
+        if (!p) return;
+
+        // If a custom clock face image was active, clear it so the selected glass dial preset is visible
+        if (state.customSkinDataUrl) {
+          applyCustomSkinImage('');
+        }
+
+        state.dialGlassBg = p.bg;
+        dialGlassBase.style.background = p.bg;
+        colorHands.value = p.hands;
+        hexHands.textContent = p.hands;
+        handHour.setAttribute('stroke', p.hands);
+        handMinute.setAttribute('stroke', p.hands);
+
+        if (!state.relicsOwned.gold_hand) {
+          colorSecond.value = p.second;
+          hexSecond.textContent = p.second;
+          handSecondLine.setAttribute('stroke', p.second);
+          handSecondDot.setAttribute('fill', p.second);
+        }
+
+        renderClockMarkers(p.markers);
+        setBezel(p.bezel);
+        saveProgress();
+      }
+
+      skinPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applySkinPreset(btn.dataset.skinPreset);
+          showToast('Glass dial style applied');
+        });
+      });
+
+      btnResetSkin.addEventListener('click', () => {
+        state.skinScale = 100;
+        state.skinRotate = 0;
+        state.faceTransparency = 0;
+        applyCustomSkinImage('');
+        inputSkinFile.value = '';
+
+        state.showMarkers = true;
+        toggleMarkers.checked = true;
+        applySkinPreset('slate');
+        saveProgress();
+        showToast('Clock skin reset to default');
+      });
+
+      // ==================== DISPLAY OPTIONS ====================
+      const toggle24h = document.getElementById('toggle-24h');
+      const toggleSweep = document.getElementById('toggle-sweep');
+      const toggleAnalog = document.getElementById('toggle-analog');
+      const toggleDigital = document.getElementById('toggle-digital');
+
+      toggle24h.addEventListener('change', (e) => {
+        state.use24Hour = e.target.checked;
+        saveProgress();
+      });
+
+      toggleSweep.addEventListener('change', (e) => {
+        state.smoothSweep = e.target.checked;
+        saveProgress();
+      });
+
+      toggleAnalog.addEventListener('change', (e) => {
+        if (!e.target.checked && !state.showDigital) {
+          e.target.checked = true;
+          showToast('At least one clock display must remain visible.');
+          return;
+        }
+        state.showAnalog = e.target.checked;
+        analogWrapper.classList.toggle('hidden', !state.showAnalog);
+        saveProgress();
+      });
+
+      toggleDigital.addEventListener('change', (e) => {
+        if (!e.target.checked && !state.showAnalog) {
+          e.target.checked = true;
+          showToast('At least one clock display must remain visible.');
+          return;
+        }
+        state.showDigital = e.target.checked;
+        digitalWrapper.classList.toggle('hidden', !state.showDigital);
+        saveProgress();
+      });
+
+      // ==================== INITIALIZE ====================
+      loadProgress();
+      applyGlassTheme(state.glassTheme);
+      applyGlassBlur(state.glassBlur);
+      toggle24h.checked = state.use24Hour;
+      toggleSweep.checked = state.smoothSweep;
+      toggleAnalog.checked = state.showAnalog;
+      toggleDigital.checked = state.showDigital;
+      toggleMarkers.checked = state.showMarkers;
+      analogWrapper.classList.toggle('hidden', !state.showAnalog);
+      digitalWrapper.classList.toggle('hidden', !state.showDigital);
+      setBezel(state.bezel);
+      updateSoundIcon();
+      applyRelicVisuals();
+      applyCustomSkinImage(state.customSkinDataUrl, 'Saved Custom Face');
+      renderClockMarkers('#f1f5f9');
+      inputStudySubject.value = state.studySubject || 'Physics';
+      renderStudyLogs();
+      updateStudyTimerUI();
+      updateShopUI();
+      updateClock();
+    })();
+  </script>
+</body>
+</html>
